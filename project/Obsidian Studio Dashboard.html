@@ -1,0 +1,1341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Obsidian Studio — Agent Overview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f4f2ec;
+    --bg-soft: #efece4;
+    --card: #ffffff;
+    --ink: #14141a;
+    --ink-2: #2a2a33;
+    --ink-3: #5a5a66;
+    --ink-4: #8a8a96;
+    --line: #e7e3d8;
+    --line-2: #ebe7dc;
+    --sidebar: #14141a;
+    --sidebar-2: #1c1c24;
+    --accent: #2547ff;
+    --accent-2: #4a6bff;
+    --accent-soft: #e6ebff;
+    --kpi-1: linear-gradient(135deg, #fbf5e8 0%, #f5ecd6 100%);
+    --kpi-1-edge: #ead9a8;
+    --kpi-2: linear-gradient(135deg, #fdeeec 0%, #f9d9d4 100%);
+    --kpi-2-edge: #f0b9b1;
+    --kpi-3: linear-gradient(135deg, #ecf3ee 0%, #d8ead9 100%);
+    --kpi-3-edge: #b4d4b7;
+    --good: #1a7f47;
+    --bad: #c84141;
+    --warn: #b97300;
+    --violet: #6b4ef0;
+    --blue: #2547ff;
+    --teal: #0d8e8e;
+    --rose: #d94a73;
+    --amber: #b97300;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 13px;
+    line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
+    letter-spacing: -0.005em;
+    overflow: hidden;
+  }
+  .app {
+    display: grid;
+    grid-template-columns: 56px 244px 1fr 320px;
+    height: 100vh;
+    gap: 0;
+    background: var(--bg);
+  }
+
+  /* ============ RAIL ============ */
+  .rail {
+    background: var(--sidebar);
+    color: #e8e8ee;
+    padding: 14px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    border-right: 1px solid #000;
+  }
+  .rail-logo {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, #4a6bff 0%, #2547ff 100%);
+    display: grid;
+    place-items: center;
+    color: white;
+    font-family: 'Instrument Serif', serif;
+    font-size: 18px;
+    font-style: italic;
+    margin-bottom: 14px;
+    box-shadow: 0 4px 12px rgba(74, 107, 255, 0.35), inset 0 1px 0 rgba(255,255,255,0.2);
+  }
+  .rail-icon {
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border-radius: 9px;
+    color: #6c6c7a;
+    cursor: pointer;
+    transition: all .15s;
+    position: relative;
+  }
+  .rail-icon:hover { background: rgba(255,255,255,0.05); color: #e8e8ee; }
+  .rail-icon.active { background: rgba(255,255,255,0.08); color: #ffffff; }
+  .rail-icon.active::before {
+    content: '';
+    position: absolute;
+    left: -10px;
+    top: 7px;
+    bottom: 7px;
+    width: 2px;
+    background: var(--accent-2);
+    border-radius: 2px;
+  }
+  .rail-icon svg { width: 18px; height: 18px; }
+  .rail-spacer { flex: 1; }
+  .rail-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #f0b9b1, #d94a73);
+    margin-bottom: 4px;
+    border: 2px solid #2a2a33;
+  }
+
+  /* ============ SIDEBAR ============ */
+  .sidebar {
+    background: var(--bg);
+    padding: 14px 12px 14px 10px;
+    overflow-y: auto;
+    border-right: 1px solid var(--line);
+  }
+  .workspace {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    background: #ffffff;
+    border: 1px solid var(--line);
+    box-shadow: 0 1px 0 rgba(0,0,0,0.02);
+    margin-bottom: 12px;
+  }
+  .workspace-ava {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, #1c1c24, #14141a);
+    display: grid;
+    place-items: center;
+    color: #fff;
+    font-family: 'Instrument Serif', serif;
+    font-style: italic;
+    font-size: 17px;
+    letter-spacing: -0.03em;
+  }
+  .workspace-meta { flex: 1; min-width: 0; }
+  .workspace-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    letter-spacing: -0.01em;
+  }
+  .badge-priv {
+    font-size: 9.5px;
+    font-weight: 500;
+    color: var(--ink-3);
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    padding: 1px 5px;
+    border-radius: 4px;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+  .workspace-sub {
+    font-size: 11px;
+    color: var(--ink-4);
+    margin-top: 1px;
+  }
+  .workspace-chev { color: var(--ink-4); }
+
+  .search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 11px;
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    margin-bottom: 14px;
+    color: var(--ink-4);
+    font-size: 12.5px;
+  }
+  .search svg { width: 14px; height: 14px; }
+  .search-kbd {
+    margin-left: auto;
+    font-family: 'Geist Mono', monospace;
+    font-size: 10.5px;
+    color: var(--ink-4);
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+
+  .nav-group { margin-bottom: 10px; }
+  .nav-label {
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-4);
+    padding: 6px 10px 4px;
+    font-weight: 500;
+  }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    color: var(--ink-2);
+    font-size: 12.5px;
+    cursor: pointer;
+    position: relative;
+  }
+  .nav-item:hover { background: rgba(0,0,0,0.03); }
+  .nav-item.active {
+    background: #ffffff;
+    color: var(--ink);
+    font-weight: 600;
+    border: 1px solid var(--line);
+    box-shadow: 0 1px 0 rgba(0,0,0,0.02);
+    padding: 6px 10px;
+  }
+  .nav-item svg { width: 15px; height: 15px; color: var(--ink-3); flex-shrink: 0; }
+  .nav-item.active svg { color: var(--ink); }
+  .nav-item .count {
+    margin-left: auto;
+    font-size: 10.5px;
+    color: var(--ink-4);
+    font-family: 'Geist Mono', monospace;
+  }
+  .nav-item .dot {
+    margin-left: auto;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--bad);
+  }
+  .nav-chev { margin-left: auto; color: var(--ink-4); }
+
+  /* ============ MAIN ============ */
+  .main {
+    overflow-y: auto;
+    padding: 0;
+    position: relative;
+  }
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 24px;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg);
+    position: sticky;
+    top: 0;
+    z-index: 5;
+  }
+  .top-search {
+    flex: 0 0 320px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 12px;
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    color: var(--ink-4);
+    font-size: 12.5px;
+  }
+  .top-search svg { width: 14px; height: 14px; }
+  .top-kbd {
+    margin-left: auto;
+    font-family: 'Geist Mono', monospace;
+    font-size: 10.5px;
+    color: var(--ink-3);
+    background: var(--bg-soft);
+    padding: 1px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--line);
+  }
+  .top-actions {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 13px;
+    border-radius: 9px;
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid var(--line);
+    background: #ffffff;
+    color: var(--ink);
+  }
+  .btn-icon {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    justify-content: center;
+    color: var(--ink-3);
+  }
+  .btn-icon svg { width: 15px; height: 15px; }
+  .btn-primary {
+    background: var(--ink);
+    color: #fff;
+    border-color: var(--ink);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 4px 10px -2px rgba(20,20,26,0.25);
+  }
+  .btn-primary svg { width: 14px; height: 14px; }
+  .lang-pill {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 10px;
+    border-radius: 9px;
+    border: 1px solid var(--line);
+    background: #ffffff;
+    font-size: 12px;
+    color: var(--ink-2);
+    font-weight: 500;
+  }
+
+  .canvas-pad { padding: 18px 24px 100px; }
+
+  .page-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 18px;
+    position: relative;
+  }
+  .crumb {
+    font-size: 12px;
+    color: var(--ink-4);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .crumb svg { width: 12px; height: 12px; }
+  .crumb-sep { opacity: 0.5; }
+  .crumb-current { color: var(--ink-2); }
+  .h1 {
+    font-family: 'Instrument Serif', serif;
+    font-style: italic;
+    font-size: 38px;
+    font-weight: 400;
+    color: var(--ink);
+    letter-spacing: -0.02em;
+    line-height: 1;
+    margin: 0;
+  }
+  .h1-roman {
+    font-family: 'Geist', sans-serif;
+    font-weight: 500;
+    font-style: normal;
+    font-size: 36px;
+    letter-spacing: -0.025em;
+  }
+  .head-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .filter-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px 6px 12px;
+    border-radius: 18px;
+    background: #ffffff;
+    border: 1px solid var(--line);
+    font-size: 12px;
+    color: var(--ink-2);
+    cursor: pointer;
+  }
+  .filter-pill svg { width: 12px; height: 12px; color: var(--ink-3); }
+  .filter-pill.active {
+    background: var(--ink);
+    color: white;
+    border-color: var(--ink);
+  }
+  .filter-pill.active svg { color: white; }
+
+  /* Page-head soft halo */
+  .head-halo {
+    position: absolute;
+    right: -10px;
+    top: -40px;
+    width: 280px;
+    height: 140px;
+    background: radial-gradient(ellipse at center, rgba(108, 130, 255, 0.25) 0%, rgba(108,130,255,0) 70%);
+    pointer-events: none;
+    filter: blur(20px);
+    z-index: -1;
+  }
+
+  /* ============ KPI ============ */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .kpi {
+    border-radius: 14px;
+    padding: 16px 18px 18px;
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    min-height: 138px;
+  }
+  .kpi-1 { background: var(--kpi-1); border-color: var(--kpi-1-edge); }
+  .kpi-2 { background: var(--kpi-2); border-color: var(--kpi-2-edge); }
+  .kpi-3 { background: var(--kpi-3); border-color: var(--kpi-3-edge); }
+  .kpi-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .kpi-label {
+    font-size: 12.5px;
+    color: var(--ink-3);
+    font-weight: 500;
+  }
+  .kpi-delta {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 7px 2px 6px;
+    border-radius: 11px;
+    font-size: 11px;
+    font-weight: 600;
+    background: rgba(255,255,255,0.7);
+    border: 1px solid rgba(255,255,255,0.9);
+    color: var(--good);
+  }
+  .kpi-delta.bad { color: var(--bad); }
+  .kpi-delta svg { width: 10px; height: 10px; }
+  .kpi-val {
+    font-family: 'Geist', sans-serif;
+    font-size: 38px;
+    font-weight: 500;
+    letter-spacing: -0.035em;
+    color: var(--ink);
+    margin-top: 12px;
+    line-height: 1;
+  }
+  .kpi-val .unit {
+    font-size: 22px;
+    color: var(--ink-3);
+    font-weight: 400;
+    margin-left: 2px;
+  }
+  .kpi-val .small {
+    font-size: 20px;
+    margin-left: 1px;
+    color: var(--ink-3);
+  }
+  .kpi-foot {
+    margin-top: 9px;
+    font-size: 11.5px;
+    color: var(--ink-3);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .kpi-foot .of {
+    font-family: 'Geist Mono', monospace;
+    font-size: 11px;
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .kpi-mini {
+    background: rgba(255,255,255,0.55);
+    border: 1px solid rgba(255,255,255,0.9);
+    border-radius: 8px;
+    padding: 3px 8px;
+    font-family: 'Geist Mono', monospace;
+    font-size: 11px;
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .kpi-glow {
+    position: absolute;
+    width: 110px;
+    height: 110px;
+    border-radius: 50%;
+    right: -30px;
+    top: -30px;
+    background: radial-gradient(circle, rgba(255,255,255,0.7) 0%, rgba(255,255,255,0) 70%);
+    filter: blur(10px);
+    pointer-events: none;
+  }
+
+  /* ============ CHART + RIGHT ============ */
+  .lower-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .chart-card {
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 18px 20px 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .chart-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .chart-title { font-size: 12.5px; color: var(--ink-3); font-weight: 500; }
+  .chart-big {
+    font-family: 'Geist', sans-serif;
+    font-size: 40px;
+    letter-spacing: -0.035em;
+    font-weight: 500;
+    color: var(--ink);
+    margin-top: 5px;
+    line-height: 1;
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .chart-big .sm { font-size: 28px; color: var(--ink-3); font-weight: 400; }
+  .chart-big .pct {
+    font-size: 12px;
+    color: var(--good);
+    background: #e6f4ec;
+    border: 1px solid #c9e6d5;
+    padding: 2px 8px;
+    border-radius: 11px;
+    font-weight: 600;
+    align-self: center;
+  }
+  .chart-sub {
+    font-size: 11.5px;
+    color: var(--ink-4);
+    margin-top: 4px;
+  }
+  .chart-more {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--ink-3);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+  }
+  .chart-more svg { width: 14px; height: 14px; }
+
+  .col-stats {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    border-top: 1px dashed var(--line);
+    border-bottom: 1px dashed var(--line);
+    margin: 6px 0 8px;
+  }
+  .col-stat {
+    padding: 9px 12px 9px 0;
+    border-right: 1px dashed var(--line);
+  }
+  .col-stat:last-child { border-right: none; }
+  .col-stat-label {
+    font-size: 10.5px;
+    color: var(--ink-4);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-weight: 500;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .col-stat-label .swatch {
+    width: 7px; height: 7px; border-radius: 2px;
+  }
+  .col-stat-val {
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--ink);
+    font-family: 'Geist', sans-serif;
+    letter-spacing: -0.015em;
+  }
+  .col-stat-val .sub { font-size: 11px; color: var(--ink-4); margin-left: 4px; }
+
+  .chart-area {
+    position: relative;
+    height: 230px;
+    margin-top: 10px;
+  }
+  .chart-y-labels {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 22px;
+    width: 32px;
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--ink-4);
+    font-family: 'Geist Mono', monospace;
+  }
+  .chart-svg-wrap {
+    position: absolute;
+    left: 40px;
+    right: 8px;
+    top: 0;
+    bottom: 22px;
+  }
+  .chart-x-labels {
+    position: absolute;
+    left: 40px;
+    right: 8px;
+    bottom: 0;
+    height: 18px;
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    font-size: 10.5px;
+    color: var(--ink-4);
+    text-align: center;
+    font-family: 'Geist Mono', monospace;
+  }
+
+  /* AI bar */
+  .ai-bar {
+    position: absolute;
+    left: 18px;
+    right: 18px;
+    bottom: 14px;
+    background: rgba(255,255,255,0.96);
+    backdrop-filter: blur(6px);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: 0 8px 24px -8px rgba(20,20,26,0.18), 0 2px 6px rgba(20,20,26,0.04);
+    padding: 12px 14px 12px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .ai-bar-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12.5px;
+    color: var(--ink-3);
+  }
+  .ai-bar-top .spark {
+    color: var(--accent);
+    font-size: 14px;
+    line-height: 1;
+  }
+  .ai-bar-top .input-text {
+    color: var(--ink-4);
+    flex: 1;
+  }
+  .ai-bar-close {
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: var(--bg-soft);
+    color: var(--ink-3);
+    display: grid; place-items: center;
+    cursor: pointer;
+  }
+  .ai-bar-close svg { width: 11px; height: 11px; }
+  .ai-chips {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .ai-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 16px;
+    font-size: 11.5px;
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    color: var(--ink-2);
+    cursor: pointer;
+  }
+  .ai-chip.hl {
+    background: linear-gradient(135deg, #fbf5e8, #f5ecd6);
+    border-color: var(--kpi-1-edge);
+    color: #6a4d0e;
+    font-weight: 500;
+  }
+  .ai-chip svg { width: 11px; height: 11px; }
+
+  /* ============ RIGHT PANEL ============ */
+  .right {
+    background: var(--bg);
+    border-left: 1px solid var(--line);
+    padding: 18px 18px 100px;
+    overflow-y: auto;
+  }
+  .right-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+  .right-title {
+    font-family: 'Instrument Serif', serif;
+    font-style: italic;
+    font-size: 26px;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+  }
+  .right-title .r { font-family: 'Geist', sans-serif; font-style: normal; font-weight: 500; font-size: 22px; letter-spacing: -0.02em; }
+  .see-all {
+    font-size: 11.5px;
+    color: var(--ink-2);
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 4px 11px;
+    cursor: pointer;
+  }
+  .right-sub {
+    font-size: 11.5px;
+    color: var(--ink-4);
+    margin-bottom: 14px;
+  }
+  .agent-row {
+    display: grid;
+    grid-template-columns: 36px 1fr auto;
+    gap: 10px;
+    align-items: center;
+    padding: 10px 4px;
+    border-bottom: 1px solid var(--line);
+  }
+  .agent-row:last-child { border-bottom: none; }
+  .agent-ava {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    color: #fff;
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    font-family: 'Geist Mono', monospace;
+  }
+  .agent-info {
+    min-width: 0;
+  }
+  .agent-name {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--ink);
+    letter-spacing: -0.005em;
+  }
+  .agent-role {
+    font-size: 11px;
+    color: var(--ink-4);
+    margin-top: 1px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .agent-role .sep { width: 2px; height: 2px; background: var(--ink-4); border-radius: 50%; opacity: 0.6; }
+  .agent-score {
+    font-family: 'Geist Mono', monospace;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .agent-status {
+    font-size: 9.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 4px;
+    margin-top: 3px;
+    display: inline-block;
+  }
+  .status-expert { background: #e6f4ec; color: var(--good); border: 1px solid #c9e6d5; }
+  .status-senior { background: #e6ebff; color: var(--accent); border: 1px solid #c9d3ff; }
+  .status-junior { background: #f5ecd6; color: var(--warn); border: 1px solid #ead9a8; }
+  .status-training { background: #fde6ec; color: var(--rose); border: 1px solid #f5c7d3; }
+  .agent-right { text-align: right; }
+
+  /* scrollbars */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.08); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,0.15); }
+</style>
+</head>
+<body>
+<div class="app" data-screen-label="Obsidian Studio — Dashboard">
+
+  <!-- ============ NAV RAIL ============ -->
+  <aside class="rail">
+    <div class="rail-logo">O</div>
+    <div class="rail-icon active" title="Dashboard">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+    </div>
+    <div class="rail-icon" title="Agents">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.5"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>
+    </div>
+    <div class="rail-icon" title="Memory">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2L4 6v6c0 5 3.5 9.4 8 10 4.5-.6 8-5 8-10V6l-8-4z"/></svg>
+    </div>
+    <div class="rail-icon" title="Playground">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg>
+    </div>
+    <div class="rail-icon" title="Logs">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9l-6-6z"/><path d="M14 3v6h6"/><path d="M8 13h8M8 17h5"/></svg>
+    </div>
+    <div class="rail-icon" title="Settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.6 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.6a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09A1.65 1.65 0 0015 4.6a1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9c.4.96.4 2.04 0 3z"/></svg>
+    </div>
+    <div class="rail-spacer"></div>
+    <div class="rail-icon" title="Help">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 015 0c0 1.5-2.5 2-2.5 4"/><circle cx="12" cy="17" r="0.6" fill="currentColor"/></svg>
+    </div>
+    <div class="rail-avatar"></div>
+  </aside>
+
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="sidebar">
+    <div class="workspace">
+      <div class="workspace-ava">O</div>
+      <div class="workspace-meta">
+        <div class="workspace-name">
+          Obsidian Studio
+          <span class="badge-priv">Private</span>
+        </div>
+        <div class="workspace-sub">AI Engineering Lab</div>
+      </div>
+      <svg class="workspace-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+    </div>
+
+    <div class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <span>Search agents, runs…</span>
+      <span class="search-kbd">⌘F</span>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-label">Overview</div>
+      <div class="nav-item active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        Dashboard
+      </div>
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.5"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>
+        Agents
+        <span class="count">23</span>
+      </div>
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        Activity
+      </div>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-label">Training</div>
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6.5 6.5L4 4M17.5 6.5L20 4M2 12h2M20 12h2M6.5 17.5L4 20M17.5 17.5L20 20"/><circle cx="12" cy="12" r="4"/></svg>
+        Exercises
+        <span class="count">412</span>
+      </div>
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 21h8M12 17v4M5 3h14v8a7 7 0 01-14 0V3z"/><path d="M19 5h2v3a3 3 0 01-3 3M5 5H3v3a3 3 0 003 3"/></svg>
+        Leaderboard
+      </div>
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        Sessions
+        <span class="dot"></span>
+      </div>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-label">Memory</div>
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>
+        Qdrant
+        <span class="count">148</span>
+      </div>
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><circle cx="12" cy="12" r="2.5"/><path d="M8 7l3 4M16 7l-3 4M8 17l3-4M16 17l-3-4"/></svg>
+        Knowledge Graph
+      </div>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-label">Risk</div>
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>
+        Errors
+        <span class="count">7</span>
+      </div>
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10.3 3.9L2.6 17a1 1 0 00.9 1.5h17a1 1 0 00.9-1.5L13.7 3.9a1 1 0 00-1.7 0z"/><path d="M12 9v4M12 17h.01"/></svg>
+        Failed Runs
+        <span class="dot"></span>
+      </div>
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h4l3-9 4 18 3-9h4"/></svg>
+        Anomalies
+      </div>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-label">Dev</div>
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+        Playground
+      </div>
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l2 2-2 2M11 15h6"/></svg>
+        Claude Code
+      </div>
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9l-6-6z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>
+        Logs
+      </div>
+    </div>
+  </aside>
+
+  <!-- ============ MAIN ============ -->
+  <main class="main">
+    <div class="topbar">
+      <div class="top-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <span>Search &amp; type…</span>
+        <span class="top-kbd">⌘ F</span>
+      </div>
+      <div class="top-actions">
+        <button class="btn btn-primary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+          New Training Session
+        </button>
+        <button class="btn btn-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg>
+        </button>
+        <button class="btn btn-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg>
+        </button>
+        <div class="lang-pill">EN
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="canvas-pad">
+      <div class="page-head">
+        <div class="head-halo"></div>
+        <div>
+          <div class="crumb">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+            <span>Studio</span>
+            <span class="crumb-sep">/</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+            <span class="crumb-current">Dashboard</span>
+          </div>
+          <h1 class="h1"><span class="h1-roman">Agent</span> Overview</h1>
+        </div>
+        <div class="head-right">
+          <div class="filter-pill">Today</div>
+          <div class="filter-pill active">
+            This week
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+          </div>
+          <div class="filter-pill">All time</div>
+        </div>
+      </div>
+
+      <!-- KPIs -->
+      <div class="kpi-grid">
+        <div class="kpi kpi-1">
+          <div class="kpi-glow"></div>
+          <div class="kpi-head">
+            <div class="kpi-label">Global Score</div>
+            <div class="kpi-delta">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="6 15 12 9 18 15"/></svg>
+              +0.8 pts
+            </div>
+          </div>
+          <div class="kpi-val">7.4<span class="small">/10</span></div>
+          <div class="kpi-foot">
+            <span><span class="of">+0.8</span> vs last week</span>
+            <span class="kpi-mini">+12.4% Quality</span>
+          </div>
+        </div>
+
+        <div class="kpi kpi-2">
+          <div class="kpi-glow"></div>
+          <div class="kpi-head">
+            <div class="kpi-label">Failed Runs</div>
+            <div class="kpi-delta bad">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="6 9 12 15 18 9"/></svg>
+              −1.05%
+            </div>
+          </div>
+          <div class="kpi-val">3.2<span class="small">%</span></div>
+          <div class="kpi-foot">
+            <span><span class="of">42</span> of 1,312 runs</span>
+            <span class="kpi-mini" style="background: rgba(255,255,255,0.7);">−1.05% Errors</span>
+          </div>
+        </div>
+
+        <div class="kpi kpi-3">
+          <div class="kpi-glow"></div>
+          <div class="kpi-head">
+            <div class="kpi-label">Golden Patterns</div>
+            <div class="kpi-delta">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="6 15 12 9 18 15"/></svg>
+              +95.32%
+            </div>
+          </div>
+          <div class="kpi-val">148</div>
+          <div class="kpi-foot">
+            <span>saved in <span class="of">Qdrant</span></span>
+            <span class="kpi-mini">+72 this week</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chart -->
+      <div class="chart-card">
+        <div class="chart-head">
+          <div>
+            <div class="chart-title">Active Agents</div>
+            <div class="chart-big">
+              <span>23</span>
+              <span class="sm">agents</span>
+              <span class="pct">↑ +10.32%</span>
+            </div>
+            <div class="chart-sub">Progression globale from last period</div>
+          </div>
+          <button class="chart-more">
+            <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
+          </button>
+        </div>
+
+        <div class="col-stats">
+          <div class="col-stat">
+            <div class="col-stat-label"><span class="swatch" style="background:#2547ff"></span>Exercises Done</div>
+            <div class="col-stat-val">2,318 <span class="sub">+18%</span></div>
+          </div>
+          <div class="col-stat">
+            <div class="col-stat-label"><span class="swatch" style="background:#4a6bff"></span>Sessions</div>
+            <div class="col-stat-val">412 <span class="sub">+9%</span></div>
+          </div>
+          <div class="col-stat">
+            <div class="col-stat-label"><span class="swatch" style="background:#7a93ff"></span>Avg Score</div>
+            <div class="col-stat-val">7.4 <span class="sub">+0.8</span></div>
+          </div>
+          <div class="col-stat">
+            <div class="col-stat-label"><span class="swatch" style="background:#a6b8ff"></span>Patterns Saved</div>
+            <div class="col-stat-val">148 <span class="sub">+95%</span></div>
+          </div>
+          <div class="col-stat">
+            <div class="col-stat-label"><span class="swatch" style="background:#cfd9ff"></span>Active Agents</div>
+            <div class="col-stat-val">23 <span class="sub">+10%</span></div>
+          </div>
+        </div>
+
+        <div class="chart-area">
+          <div class="chart-y-labels">
+            <span>10</span><span>30</span><span>50</span><span>70</span><span>90</span>
+          </div>
+          <div class="chart-svg-wrap">
+            <svg width="100%" height="100%" viewBox="0 0 700 210" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="barGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#2547ff" stop-opacity="0.95"/>
+                  <stop offset="100%" stop-color="#2547ff" stop-opacity="0.15"/>
+                </linearGradient>
+                <linearGradient id="barGradLight" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#4a6bff" stop-opacity="0.7"/>
+                  <stop offset="100%" stop-color="#4a6bff" stop-opacity="0.1"/>
+                </linearGradient>
+                <pattern id="hatch" patternUnits="userSpaceOnUse" width="4" height="4" patternTransform="rotate(45)">
+                  <line x1="0" y1="0" x2="0" y2="4" stroke="rgba(255,255,255,0.35)" stroke-width="1.2"/>
+                </pattern>
+                <linearGradient id="lineGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#14141a" stop-opacity="0.85"/>
+                  <stop offset="100%" stop-color="#14141a" stop-opacity="0"/>
+                </linearGradient>
+              </defs>
+
+              <!-- gridlines -->
+              <g stroke="#ebe7dc" stroke-dasharray="2,4">
+                <line x1="0" y1="42" x2="700" y2="42"/>
+                <line x1="0" y1="84" x2="700" y2="84"/>
+                <line x1="0" y1="126" x2="700" y2="126"/>
+                <line x1="0" y1="168" x2="700" y2="168"/>
+                <line x1="0" y1="210" x2="700" y2="210" stroke="#cfcbbe"/>
+              </g>
+
+              <!-- Bars: 7 groups (days), each is a stacked-ish set -->
+              <!-- Day 1 -->
+              <g transform="translate(20, 0)">
+                <rect x="0" y="60" width="58" height="150" rx="6" fill="url(#barGrad)"/>
+                <rect x="0" y="60" width="58" height="150" rx="6" fill="url(#hatch)" opacity="0.6"/>
+                <rect x="0" y="60" width="58" height="6" rx="3" fill="#14141a" opacity="0.85"/>
+              </g>
+              <!-- Day 2 -->
+              <g transform="translate(110, 0)">
+                <rect x="0" y="45" width="58" height="165" rx="6" fill="url(#barGrad)"/>
+                <rect x="0" y="45" width="58" height="165" rx="6" fill="url(#hatch)" opacity="0.55"/>
+                <rect x="0" y="45" width="58" height="6" rx="3" fill="#14141a" opacity="0.85"/>
+              </g>
+              <!-- Day 3 -->
+              <g transform="translate(200, 0)">
+                <rect x="0" y="80" width="58" height="130" rx="6" fill="url(#barGrad)"/>
+                <rect x="0" y="80" width="58" height="130" rx="6" fill="url(#hatch)" opacity="0.55"/>
+                <rect x="0" y="80" width="58" height="6" rx="3" fill="#14141a" opacity="0.85"/>
+              </g>
+              <!-- Day 4 (highlighted/tallest) -->
+              <g transform="translate(290, 0)">
+                <rect x="0" y="22" width="58" height="188" rx="6" fill="url(#barGrad)"/>
+                <rect x="0" y="22" width="58" height="188" rx="6" fill="url(#hatch)" opacity="0.45"/>
+                <rect x="0" y="22" width="58" height="6" rx="3" fill="#14141a"/>
+                <!-- tooltip -->
+                <g transform="translate(-25, -8)">
+                  <rect x="0" y="0" width="108" height="34" rx="9" fill="#14141a"/>
+                  <text x="10" y="14" fill="#fff" font-family="Geist" font-size="10" font-weight="500">Thu · Score 8.6</text>
+                  <text x="10" y="27" fill="#cfd9ff" font-family="Geist Mono" font-size="9.5">412 exercises</text>
+                </g>
+              </g>
+              <!-- Day 5 -->
+              <g transform="translate(380, 0)">
+                <rect x="0" y="55" width="58" height="155" rx="6" fill="url(#barGrad)"/>
+                <rect x="0" y="55" width="58" height="155" rx="6" fill="url(#hatch)" opacity="0.55"/>
+                <rect x="0" y="55" width="58" height="6" rx="3" fill="#14141a" opacity="0.85"/>
+              </g>
+              <!-- Day 6 -->
+              <g transform="translate(470, 0)">
+                <rect x="0" y="38" width="58" height="172" rx="6" fill="url(#barGrad)"/>
+                <rect x="0" y="38" width="58" height="172" rx="6" fill="url(#hatch)" opacity="0.5"/>
+                <rect x="0" y="38" width="58" height="6" rx="3" fill="#14141a" opacity="0.85"/>
+              </g>
+              <!-- Day 7 -->
+              <g transform="translate(560, 0)">
+                <rect x="0" y="70" width="58" height="140" rx="6" fill="url(#barGrad)"/>
+                <rect x="0" y="70" width="58" height="140" rx="6" fill="url(#hatch)" opacity="0.55"/>
+                <rect x="0" y="70" width="58" height="6" rx="3" fill="#14141a" opacity="0.85"/>
+              </g>
+
+              <!-- Score trend line overlay -->
+              <path d="M49,80 C 100,70 110,55 139,55 C 175,55 195,95 229,95 C 270,95 300,40 319,40 C 360,40 380,68 409,68 C 450,68 470,50 499,50 C 540,50 565,82 589,82" 
+                    fill="none" stroke="#14141a" stroke-width="1.8" stroke-dasharray="3 3" opacity="0.4"/>
+              <!-- Score dots -->
+              <g fill="#14141a">
+                <circle cx="49" cy="80" r="3"/>
+                <circle cx="139" cy="55" r="3"/>
+                <circle cx="229" cy="95" r="3"/>
+                <circle cx="319" cy="40" r="3.5"/>
+                <circle cx="319" cy="40" r="6" fill="none" stroke="#14141a" stroke-width="1.2" opacity="0.5"/>
+                <circle cx="409" cy="68" r="3"/>
+                <circle cx="499" cy="50" r="3"/>
+                <circle cx="589" cy="82" r="3"/>
+              </g>
+            </svg>
+          </div>
+          <div class="chart-x-labels">
+            <span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span><span>SAT</span><span>SUN</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI Bar -->
+    <div class="ai-bar">
+      <div class="ai-bar-top">
+        <span class="spark">✦</span>
+        <span class="input-text">What would you like to do next?</span>
+        <div class="ai-bar-close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </div>
+      </div>
+      <div class="ai-chips">
+        <span class="ai-chip">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.4 6.4L21 9l-5 4.7L17.2 21 12 17.3 6.8 21 8 13.7 3 9l6.6-.6L12 2z"/></svg>
+          train Design Agent
+        </span>
+        <span class="ai-chip">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          run playground
+        </span>
+        <span class="ai-chip hl">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.3 3.9L2.6 17a1 1 0 00.9 1.5h17a1 1 0 00.9-1.5L13.7 3.9a1 1 0 00-1.7 0z"/></svg>
+          check failed logs
+        </span>
+        <span class="ai-chip">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg>
+          review golden patterns
+        </span>
+      </div>
+    </div>
+  </main>
+
+  <!-- ============ RIGHT PANEL ============ -->
+  <aside class="right">
+    <div class="right-head">
+      <div class="right-title"><span class="r">Top</span> Agents</div>
+      <button class="see-all">See all</button>
+    </div>
+    <div class="right-sub">Ranked by weekly score · 23 active</div>
+
+    <div class="agent-row">
+      <div class="agent-ava" style="background: linear-gradient(135deg,#7a5cff,#6b4ef0);">DS</div>
+      <div class="agent-info">
+        <div class="agent-name">Design Sage</div>
+        <div class="agent-role">Frontend<span class="sep"></span>UI/UX</div>
+      </div>
+      <div class="agent-right">
+        <div class="agent-score">9.2</div>
+        <div class="agent-status status-expert">Expert</div>
+      </div>
+    </div>
+
+    <div class="agent-row">
+      <div class="agent-ava" style="background: linear-gradient(135deg,#4a6bff,#2547ff);">RT</div>
+      <div class="agent-info">
+        <div class="agent-name">Refactor Titan</div>
+        <div class="agent-role">Backend<span class="sep"></span>Python</div>
+      </div>
+      <div class="agent-right">
+        <div class="agent-score">8.9</div>
+        <div class="agent-status status-expert">Expert</div>
+      </div>
+    </div>
+
+    <div class="agent-row">
+      <div class="agent-ava" style="background: linear-gradient(135deg,#23b4a8,#0d8e8e);">QO</div>
+      <div class="agent-info">
+        <div class="agent-name">Query Oracle</div>
+        <div class="agent-role">Data<span class="sep"></span>SQL</div>
+      </div>
+      <div class="agent-right">
+        <div class="agent-score">8.4</div>
+        <div class="agent-status status-senior">Senior</div>
+      </div>
+    </div>
+
+    <div class="agent-row">
+      <div class="agent-ava" style="background: linear-gradient(135deg,#f0b9b1,#d94a73);">PB</div>
+      <div class="agent-info">
+        <div class="agent-name">Prompt Botanist</div>
+        <div class="agent-role">LLM<span class="sep"></span>Eval</div>
+      </div>
+      <div class="agent-right">
+        <div class="agent-score">8.1</div>
+        <div class="agent-status status-senior">Senior</div>
+      </div>
+    </div>
+
+    <div class="agent-row">
+      <div class="agent-ava" style="background: linear-gradient(135deg,#e8c87a,#b97300);">CC</div>
+      <div class="agent-info">
+        <div class="agent-name">Code Cartographer</div>
+        <div class="agent-role">DevOps<span class="sep"></span>Infra</div>
+      </div>
+      <div class="agent-right">
+        <div class="agent-score">7.6</div>
+        <div class="agent-status status-senior">Senior</div>
+      </div>
+    </div>
+
+    <div class="agent-row">
+      <div class="agent-ava" style="background: linear-gradient(135deg,#7a93ff,#4a6bff);">VW</div>
+      <div class="agent-info">
+        <div class="agent-name">Vector Whisperer</div>
+        <div class="agent-role">Memory<span class="sep"></span>Qdrant</div>
+      </div>
+      <div class="agent-right">
+        <div class="agent-score">6.8</div>
+        <div class="agent-status status-junior">Junior</div>
+      </div>
+    </div>
+
+    <div class="agent-row">
+      <div class="agent-ava" style="background: linear-gradient(135deg,#b8e2c1,#1a7f47);">TG</div>
+      <div class="agent-info">
+        <div class="agent-name">Test Gardener</div>
+        <div class="agent-role">QA<span class="sep"></span>E2E</div>
+      </div>
+      <div class="agent-right">
+        <div class="agent-score">6.3</div>
+        <div class="agent-status status-junior">Junior</div>
+      </div>
+    </div>
+
+    <div class="agent-row">
+      <div class="agent-ava" style="background: linear-gradient(135deg,#ffb5c5,#d94a73);">NN</div>
+      <div class="agent-info">
+        <div class="agent-name">Naming Nomad</div>
+        <div class="agent-role">Copy<span class="sep"></span>i18n</div>
+      </div>
+      <div class="agent-right">
+        <div class="agent-score">5.4</div>
+        <div class="agent-status status-training">In Training</div>
+      </div>
+    </div>
+
+    <div class="agent-row">
+      <div class="agent-ava" style="background: linear-gradient(135deg,#c9d3ff,#7a93ff);">SF</div>
+      <div class="agent-info">
+        <div class="agent-name">Schema Forager</div>
+        <div class="agent-role">Data<span class="sep"></span>Pipelines</div>
+      </div>
+      <div class="agent-right">
+        <div class="agent-score">4.9</div>
+        <div class="agent-status status-training">In Training</div>
+      </div>
+    </div>
+
+  </aside>
+</div>
+</body>
+</html>

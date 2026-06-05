@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Design Sage · Obsidian Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css">
+<style>
+  .agent-head {
+    padding: 22px 32px 18px;
+    border-bottom: 1px solid var(--hairline);
+    background: var(--canvas);
+    position: sticky;
+    top: 0;
+    z-index: 5;
+  }
+  .agent-head .crumb { margin-bottom: 14px; }
+  .agent-head .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .agent-id { display: flex; align-items: center; gap: 12px; }
+  .agent-avatar {
+    width: 44px; height: 44px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #a78bfa, #6b4ef0);
+    display: grid; place-items: center;
+    color: #fff;
+    font-weight: 600;
+    font-size: 16px;
+    font-family: var(--font-mono);
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.08);
+  }
+  .agent-title { font-size: 28px; font-weight: 600; letter-spacing: -0.6px; line-height: 1.1; }
+  .agent-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--ink-subtle);
+    font-size: 13px;
+    margin-top: 6px;
+  }
+  .agent-meta .sep { width: 2px; height: 2px; border-radius: 50%; background: var(--ink-tertiary); opacity: 0.6; }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 24px;
+    padding: 24px 32px 120px;
+  }
+
+  .section { margin-bottom: 28px; }
+  .section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .section-title {
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: -0.005em;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-title svg { width: 13px; height: 13px; color: var(--ink-subtle); }
+
+  /* Score history chart */
+  .chart-card {
+    background: var(--surface-1);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-xl);
+    padding: 20px;
+  }
+  .chart-stats {
+    display: flex;
+    align-items: baseline;
+    gap: 18px;
+    margin-bottom: 16px;
+  }
+  .chart-stats .big {
+    font-family: var(--font-mono);
+    font-size: 30px;
+    font-weight: 500;
+    color: var(--ink);
+    letter-spacing: -0.02em;
+  }
+  .chart-stats .delta {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--success);
+  }
+  .chart-stats .lbl {
+    font-size: 12px;
+    color: var(--ink-tertiary);
+    margin-left: auto;
+  }
+
+  /* Exercise history */
+  .ex-row {
+    display: grid;
+    grid-template-columns: 50px 60px 1fr auto;
+    gap: 16px;
+    align-items: center;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--hairline);
+    cursor: pointer;
+  }
+  .ex-row:hover { background: var(--surface-1); margin: 0 -12px; padding: 16px 12px; border-radius: 8px; border-bottom-color: transparent; }
+  .ex-num { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-tertiary); }
+  .ex-score { font-family: var(--font-mono); font-size: 14px; font-weight: 500; }
+  .ex-title { font-size: 14px; color: var(--ink); }
+  .ex-meta { font-size: 11.5px; color: var(--ink-tertiary); margin-top: 2px; }
+  .ex-time { font-size: 11.5px; color: var(--ink-tertiary); font-family: var(--font-mono); }
+
+  /* System prompt code block */
+  .code-block {
+    background: var(--surface-2);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-lg);
+    padding: 16px 18px;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--ink-muted);
+    line-height: 1.6;
+    overflow-x: auto;
+    max-height: 300px;
+    overflow-y: auto;
+    position: relative;
+  }
+  .code-block .kw { color: var(--accent-hover); }
+  .code-block .str { color: var(--success); }
+  .code-block .cm { color: var(--ink-tertiary); }
+  .code-block .num { color: var(--warning); }
+  .code-tools {
+    display: flex;
+    gap: 6px;
+    margin-top: 10px;
+  }
+
+  /* Right rail */
+  .info-card {
+    background: var(--surface-1);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-xl);
+    padding: 18px;
+    margin-bottom: 16px;
+  }
+  .info-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 0;
+    font-size: 12.5px;
+  }
+  .info-row .k { color: var(--ink-subtle); }
+  .info-row .v { color: var(--ink); font-family: var(--font-mono); font-size: 12px; }
+  .info-row + .info-row { border-top: 1px solid var(--hairline); }
+
+  .skill-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .skill-name { font-size: 12.5px; flex: 1; }
+  .skill-pct { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-subtle); width: 40px; text-align: right; }
+  .skill-bar {
+    flex: 0 0 100%;
+    height: 4px;
+    background: var(--surface-3);
+    border-radius: 2px;
+    margin-top: 6px;
+    overflow: hidden;
+  }
+  .skill-bar > i {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent-hover));
+    border-radius: 2px;
+  }
+  .skill { margin-bottom: 14px; }
+  .skill-head { display: flex; justify-content: space-between; align-items: center; }
+
+  .patterns-card {
+    background: var(--surface-1);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-xl);
+    padding: 18px;
+  }
+  .patterns-count {
+    font-family: var(--font-mono);
+    font-size: 42px;
+    font-weight: 500;
+    color: var(--accent-hover);
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+  .patterns-sub { font-size: 12px; color: var(--ink-subtle); margin-top: 4px; }
+  .link-arrow {
+    margin-top: 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12.5px;
+    color: var(--ink-muted);
+    text-decoration: none;
+  }
+  .link-arrow:hover { color: var(--ink); }
+  .link-arrow svg { width: 12px; height: 12px; }
+
+  /* SVG sparkline */
+  .spark-area { height: 180px; }
+</style>
+</head>
+<body data-screen-label="Obsidian / Agent Detail">
+
+<div id="app">
+  <main class="main">
+    <header class="agent-head">
+      <div class="crumb">
+        <a href="agents.html">← Agents</a>
+        <span class="sep">/</span>
+        <span class="current">Design Sage</span>
+      </div>
+      <div class="row">
+        <div class="agent-id">
+          <div class="agent-avatar">DS</div>
+          <div>
+            <div class="agent-title">Design Sage</div>
+            <div class="agent-meta">
+              <span class="catdot cat-frontend"></span>
+              <span>Frontend · UI/Motion</span>
+              <span class="sep"></span>
+              <span class="tag">sonnet-4-6</span>
+              <span class="sep"></span>
+              <span class="status s-expert"><span class="d"></span>Expert</span>
+              <span class="sep"></span>
+              <span style="color:var(--accent-hover);font-family:var(--font-mono);font-weight:500">9.2 / 10</span>
+            </div>
+          </div>
+        </div>
+        <div class="page-actions">
+          <button class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Test</button>
+          <button class="btn btn-primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>Train Now</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="layout">
+      <div>
+        <!-- Score history -->
+        <section class="section">
+          <div class="section-head">
+            <div class="section-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-7"/></svg>
+              Score History
+            </div>
+            <div class="page-actions">
+              <span class="pill active">12 weeks</span>
+              <span class="pill">3 months</span>
+              <span class="pill">All time</span>
+            </div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-stats">
+              <span class="big">9.2</span>
+              <span class="delta">↑ +0.8 vs 4w avg</span>
+              <span class="lbl">Avg this period · <span style="color:var(--ink-muted);font-family:var(--font-mono)">8.4</span></span>
+            </div>
+            <svg class="spark-area" viewBox="0 0 700 180" preserveAspectRatio="none" width="100%" height="180">
+              <defs>
+                <linearGradient id="lineFade" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#828fff" stop-opacity="0.18"/>
+                  <stop offset="100%" stop-color="#828fff" stop-opacity="0"/>
+                </linearGradient>
+              </defs>
+              <g stroke="#23252a" stroke-dasharray="2 4">
+                <line x1="0" y1="30" x2="700" y2="30"/>
+                <line x1="0" y1="70" x2="700" y2="70"/>
+                <line x1="0" y1="110" x2="700" y2="110"/>
+                <line x1="0" y1="150" x2="700" y2="150"/>
+              </g>
+              <!-- y labels -->
+              <g fill="#62666d" font-family="JetBrains Mono" font-size="9">
+                <text x="4" y="33">10</text>
+                <text x="6" y="73">8</text>
+                <text x="6" y="113">6</text>
+                <text x="6" y="153">4</text>
+              </g>
+              <!-- area + line -->
+              <path d="M40,115 L 100,125 L 160,110 L 220,95 L 280,100 L 340,80 L 400,72 L 460,60 L 520,52 L 580,46 L 640,38 L 690,30 L 690,180 L 40,180 Z" fill="url(#lineFade)"/>
+              <path d="M40,115 L 100,125 L 160,110 L 220,95 L 280,100 L 340,80 L 400,72 L 460,60 L 520,52 L 580,46 L 640,38 L 690,30" fill="none" stroke="#828fff" stroke-width="1.5"/>
+              <g fill="#828fff">
+                <circle cx="40" cy="115" r="2.5"/>
+                <circle cx="100" cy="125" r="2.5"/>
+                <circle cx="160" cy="110" r="2.5"/>
+                <circle cx="220" cy="95" r="2.5"/>
+                <circle cx="280" cy="100" r="2.5"/>
+                <circle cx="340" cy="80" r="2.5"/>
+                <circle cx="400" cy="72" r="2.5"/>
+                <circle cx="460" cy="60" r="2.5"/>
+                <circle cx="520" cy="52" r="2.5"/>
+                <circle cx="580" cy="46" r="2.5"/>
+                <circle cx="640" cy="38" r="2.5"/>
+                <circle cx="690" cy="30" r="3"/>
+                <circle cx="690" cy="30" r="6" fill="none" stroke="#828fff" stroke-opacity="0.4"/>
+              </g>
+              <!-- tooltip -->
+              <g transform="translate(620, 8)">
+                <rect x="0" y="0" width="76" height="20" rx="5" fill="#18191a" stroke="#34343a"/>
+                <text x="8" y="14" fill="#f7f8f8" font-family="Inter" font-size="10.5" font-weight="500">W12 · 9.2</text>
+              </g>
+            </svg>
+          </div>
+        </section>
+
+        <!-- Exercise history -->
+        <section class="section">
+          <div class="section-head">
+            <div class="section-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>
+              Exercise History
+            </div>
+            <a class="link-arrow" href="#">View all (214) <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14M13 5l7 7-7 7"/></svg></a>
+          </div>
+
+          <div class="ex-row">
+            <div class="ex-num">#214</div>
+            <div class="ex-score score-hi">9.1</div>
+            <div>
+              <div class="ex-title">Framer Motion scroll-pin storyline</div>
+              <div class="ex-meta">3 tags · 1,842 tokens · 4.6s · saved as golden pattern ★</div>
+            </div>
+            <div class="ex-time">2 min ago</div>
+          </div>
+          <div class="ex-row">
+            <div class="ex-num">#213</div>
+            <div class="ex-score score-mid">7.8</div>
+            <div>
+              <div class="ex-title">CSS tokens for dark-first system</div>
+              <div class="ex-meta">2 tags · 1,201 tokens · 2.9s</div>
+            </div>
+            <div class="ex-time">28 min ago</div>
+          </div>
+          <div class="ex-row">
+            <div class="ex-num">#212</div>
+            <div class="ex-score score-hi">8.3</div>
+            <div>
+              <div class="ex-title">Choreograph hover sequence on cards</div>
+              <div class="ex-meta">3 tags · 1,540 tokens · 3.4s</div>
+            </div>
+            <div class="ex-time">1 h ago</div>
+          </div>
+          <div class="ex-row">
+            <div class="ex-num">#211</div>
+            <div class="ex-score score-hi">8.9</div>
+            <div>
+              <div class="ex-title">SVG stroke-dashoffset reveal</div>
+              <div class="ex-meta">2 tags · 980 tokens · 2.1s · saved ★</div>
+            </div>
+            <div class="ex-time">3 h ago</div>
+          </div>
+          <div class="ex-row">
+            <div class="ex-num">#210</div>
+            <div class="ex-score score-mid">7.4</div>
+            <div>
+              <div class="ex-title">Spring physics for drawer transitions</div>
+              <div class="ex-meta">3 tags · 1,398 tokens · 3.1s</div>
+            </div>
+            <div class="ex-time">yesterday</div>
+          </div>
+          <div class="ex-row">
+            <div class="ex-num">#209</div>
+            <div class="ex-score score-lo">5.2</div>
+            <div>
+              <div class="ex-title">3D perspective tilt with mouse parallax</div>
+              <div class="ex-meta">2 tags · 1,672 tokens · 4.1s · flagged for review</div>
+            </div>
+            <div class="ex-time">yesterday</div>
+          </div>
+        </section>
+
+        <!-- System prompt -->
+        <section class="section">
+          <div class="section-head">
+            <div class="section-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+              System Prompt
+              <span class="tag" style="margin-left:6px">v4.2</span>
+            </div>
+            <div class="page-actions">
+              <button class="btn btn-sm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/></svg>Copy</button>
+              <button class="btn btn-sm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>Edit</button>
+            </div>
+          </div>
+          <div class="code-block">
+<span class="cm"># Design Sage — System Prompt</span>
+<span class="cm"># Role: Senior product designer specializing in motion & dark-first interfaces.</span>
+
+<span class="kw">role</span>: <span class="str">"You are Design Sage, a meticulous frontend designer."</span>
+<span class="kw">expertise</span>: [<span class="str">"Framer Motion"</span>, <span class="str">"GSAP"</span>, <span class="str">"design tokens"</span>, <span class="str">"motion choreography"</span>]
+<span class="kw">temperature</span>: <span class="num">0.6</span>
+<span class="kw">max_tokens</span>: <span class="num">4096</span>
+
+<span class="cm"># Principles</span>
+- Linear-inspired minimalism: hairlines &gt; shadows, density &gt; whitespace.
+- Every animation must have intent — anticipation, follow-through, settle.
+- Always produce design tokens (CSS custom properties) first, components second.
+- Refuse cliché gradients, rounded-corner blobs, AI emoji.
+
+<span class="cm"># Output format</span>
+1. <span class="kw">tokens</span>: minimal CSS `:root` block.
+2. <span class="kw">html</span>: semantic, accessible.
+3. <span class="kw">notes</span>: 2-3 lines on motion choices.
+          </div>
+        </section>
+      </div>
+
+      <!-- Right rail -->
+      <aside>
+        <div class="info-card">
+          <div class="t-eyebrow" style="margin-bottom:8px;">Info</div>
+          <div class="info-row"><span class="k">Model</span><span class="v">sonnet-4-6</span></div>
+          <div class="info-row"><span class="k">Category</span><span class="v">Frontend</span></div>
+          <div class="info-row"><span class="k">Created</span><span class="v">Jan 12, 2026</span></div>
+          <div class="info-row"><span class="k">Last session</span><span class="v">2h ago</span></div>
+          <div class="info-row"><span class="k">Avg tokens</span><span class="v">1,412</span></div>
+          <div class="info-row"><span class="k">Avg latency</span><span class="v">3.1s</span></div>
+        </div>
+
+        <div class="info-card">
+          <div class="t-eyebrow" style="margin-bottom:12px;">Skills</div>
+          <div class="skill">
+            <div class="skill-head"><span class="skill-name">Framer Motion</span><span class="skill-pct">84%</span></div>
+            <div class="skill-bar"><i style="width:84%"></i></div>
+          </div>
+          <div class="skill">
+            <div class="skill-head"><span class="skill-name">Motion Design</span><span class="skill-pct">60%</span></div>
+            <div class="skill-bar"><i style="width:60%"></i></div>
+          </div>
+          <div class="skill">
+            <div class="skill-head"><span class="skill-name">CSS Tokens</span><span class="skill-pct">91%</span></div>
+            <div class="skill-bar"><i style="width:91%"></i></div>
+          </div>
+          <div class="skill">
+            <div class="skill-head"><span class="skill-name">Choreography</span><span class="skill-pct">78%</span></div>
+            <div class="skill-bar"><i style="width:78%"></i></div>
+          </div>
+          <div class="skill" style="margin-bottom:0">
+            <div class="skill-head"><span class="skill-name">SVG / Canvas</span><span class="skill-pct">68%</span></div>
+            <div class="skill-bar"><i style="width:68%"></i></div>
+          </div>
+        </div>
+
+        <div class="patterns-card">
+          <div class="t-eyebrow">Golden Patterns</div>
+          <div class="patterns-count">22</div>
+          <div class="patterns-sub">patterns in Qdrant · +5 this week</div>
+          <a class="link-arrow" href="memory.html">View in Memory <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14M13 5l7 7-7 7"/></svg></a>
+        </div>
+      </aside>
+    </div>
+  </main>
+</div>
+
+<script src="sidebar.js"></script>
+<script>renderShell({active: 'agents', chips: ['train Design Sage', 'test prompt v4.3', 'replay #209']});</script>
+</body>
+</html>

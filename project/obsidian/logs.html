@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Logs · Obsidian Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css">
+<style>
+  .logs-layout {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    height: calc(100vh - 91px);
+    overflow: hidden;
+  }
+  .log-aside {
+    border-right: 1px solid var(--hairline);
+    padding: 18px 14px;
+    overflow-y: auto;
+  }
+  .log-feed {
+    overflow-y: auto;
+    padding: 14px 24px 110px;
+    font-family: var(--font-mono);
+  }
+
+  .log-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-tertiary);
+    font-weight: 500;
+    margin: 16px 6px 8px;
+  }
+  .log-label:first-of-type { margin-top: 0; }
+
+  .level-row {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    color: var(--ink-muted);
+    cursor: pointer;
+    margin-bottom: 1px;
+    font-family: var(--font-sans);
+  }
+  .level-row:hover { background: var(--surface-1); }
+  .level-row.active { background: var(--surface-2); color: var(--ink); }
+  .level-row .d {
+    width: 7px; height: 7px; border-radius: 50%;
+  }
+  .level-row .ct {
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-tertiary);
+  }
+  .level-row.active .ct { color: var(--ink-muted); }
+  .d-error { background: var(--error); }
+  .d-warn  { background: var(--warning); }
+  .d-info  { background: var(--info); }
+  .d-success { background: var(--success); }
+  .d-debug { background: var(--ink-tertiary); }
+
+  .live-row {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 10px;
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-md);
+    background: var(--surface-1);
+    margin-bottom: 14px;
+    font-family: var(--font-sans);
+    font-size: 12px;
+  }
+  .pulse {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--success);
+    animation: pulse 1.6s infinite;
+  }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(39,166,68,0.6); }
+    70% { box-shadow: 0 0 0 8px rgba(39,166,68,0); }
+    100% { box-shadow: 0 0 0 0 rgba(39,166,68,0); }
+  }
+  .live-row .label { color: var(--success); font-weight: 500; }
+  .live-row .ct { margin-left: auto; font-family: var(--font-mono); color: var(--ink-muted); }
+
+  /* Log entries */
+  .log-row {
+    display: grid;
+    grid-template-columns: 92px 28px 1fr;
+    gap: 14px;
+    align-items: flex-start;
+    padding: 10px 12px;
+    border-radius: 6px;
+    border-bottom: 1px solid var(--hairline);
+    cursor: pointer;
+    transition: background .08s ease;
+  }
+  .log-row:hover { background: var(--surface-1); }
+  .log-row.expanded { background: var(--surface-2); }
+
+  .log-time {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--ink-tertiary);
+    line-height: 1.6;
+    white-space: nowrap;
+  }
+  .log-level {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 18px;
+  }
+  .log-body { font-family: var(--font-sans); }
+  .log-title {
+    font-size: 13px;
+    color: var(--ink);
+    letter-spacing: -0.005em;
+    margin-bottom: 2px;
+  }
+  .log-tag {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--accent-hover);
+    padding: 0 6px;
+    background: var(--accent-soft);
+    border-radius: 4px;
+    margin-right: 6px;
+  }
+  .log-tag.tag-error { color: var(--error); background: rgba(229,72,77,0.1); }
+  .log-tag.tag-warn { color: var(--warning); background: rgba(229,160,13,0.12); }
+  .log-tag.tag-success { color: var(--success); background: rgba(39,166,68,0.1); }
+  .log-tag.tag-debug { color: var(--ink-tertiary); background: var(--surface-3); }
+  .log-meta {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--ink-subtle);
+    line-height: 1.5;
+  }
+
+  .log-expand {
+    display: none;
+    margin-top: 10px;
+    background: var(--surface-3);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-md);
+    padding: 12px 14px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--ink-muted);
+    line-height: 1.6;
+    overflow-x: auto;
+  }
+  .log-row.expanded .log-expand { display: block; }
+  .resp-kw { color: var(--accent-hover); }
+  .resp-str { color: var(--success); }
+  .resp-cm { color: var(--ink-tertiary); }
+  .resp-num { color: var(--warning); }
+  .resp-err { color: var(--error); }
+
+  /* slide-down anim */
+  @keyframes slideDown { from { transform: translateY(-6px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  .new-row { animation: slideDown .18s ease; }
+</style>
+</head>
+<body data-screen-label="Obsidian / Logs">
+
+<div id="app">
+  <main class="main">
+    <header class="page-head">
+      <div>
+        <div class="crumb"><a href="index.html">Studio</a><span class="sep">/</span><a href="#">Dev</a><span class="sep">/</span><span class="current">Logs</span></div>
+        <h1 class="page-title">Logs</h1>
+        <div class="page-sub">
+          <span style="color:var(--success);font-family:var(--font-mono)">●</span> Live ·
+          <span class="t-mono ink-muted">1,247</span> events ·
+          last <span class="t-mono ink-muted">1h</span> · all agents
+        </div>
+      </div>
+      <div class="page-actions">
+        <button class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18M6 12h12M10 18h4"/></svg>Filter</button>
+        <button class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Last hour</button>
+        <button class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>Pause</button>
+        <button class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Export CSV</button>
+      </div>
+    </header>
+
+    <div class="logs-layout">
+      <aside class="log-aside">
+        <div class="live-row">
+          <span class="pulse"></span>
+          <span class="label">Live</span>
+          <span class="ct">1,247</span>
+        </div>
+
+        <div class="log-label">Level</div>
+        <div class="level-row"><span class="d d-error"></span>Error<span class="ct">3</span></div>
+        <div class="level-row"><span class="d d-warn"></span>Warn<span class="ct">12</span></div>
+        <div class="level-row active"><span class="d d-success"></span>Success<span class="ct">421</span></div>
+        <div class="level-row active"><span class="d d-info"></span>Info<span class="ct">89</span></div>
+        <div class="level-row"><span class="d d-debug"></span>Debug<span class="ct">722</span></div>
+
+        <div class="log-label">Source</div>
+        <div class="level-row" style="font-family:var(--font-mono);font-size:11.5px"><span class="catdot cat-frontend"></span>Design Sage<span class="ct">214</span></div>
+        <div class="level-row" style="font-family:var(--font-mono);font-size:11.5px"><span class="catdot cat-backend"></span>Refactor Titan<span class="ct">198</span></div>
+        <div class="level-row" style="font-family:var(--font-mono);font-size:11.5px"><span class="catdot cat-data"></span>Query Oracle<span class="ct">156</span></div>
+        <div class="level-row" style="font-family:var(--font-mono);font-size:11.5px"><span class="catdot cat-llm"></span>Prompt Botanist<span class="ct">142</span></div>
+        <div class="level-row" style="font-family:var(--font-mono);font-size:11.5px"><span class="catdot cat-devops"></span>Code Cartographer<span class="ct">128</span></div>
+        <div class="level-row" style="font-family:var(--font-mono);font-size:11.5px;color:var(--ink-tertiary)">+ 4 more…</div>
+
+        <div class="log-label">Service</div>
+        <div class="level-row" style="font-family:var(--font-mono);font-size:11.5px"><span class="d d-info"></span>training<span class="ct">512</span></div>
+        <div class="level-row" style="font-family:var(--font-mono);font-size:11.5px"><span class="d d-info"></span>qdrant<span class="ct">301</span></div>
+        <div class="level-row" style="font-family:var(--font-mono);font-size:11.5px"><span class="d d-info"></span>claude-api<span class="ct">218</span></div>
+        <div class="level-row" style="font-family:var(--font-mono);font-size:11.5px"><span class="d d-info"></span>scheduler<span class="ct">102</span></div>
+      </aside>
+
+      <section class="log-feed">
+
+        <div class="log-row new-row">
+          <span class="log-time">14:32:01.422</span>
+          <span class="log-level"><span class="d d-info" style="width:7px;height:7px;border-radius:50%;display:block;background:var(--info)"></span></span>
+          <div class="log-body">
+            <div class="log-title"><span class="log-tag">INFO</span> Design Sage · Exercise #214 completed</div>
+            <div class="log-meta">score=9.1 · tokens=1,842 · latency=4.6s · model=sonnet-4-6 · saved=★</div>
+          </div>
+        </div>
+
+        <div class="log-row expanded">
+          <span class="log-time">14:31:58.117</span>
+          <span class="log-level"><span style="width:7px;height:7px;border-radius:50%;display:block;background:var(--success)"></span></span>
+          <div class="log-body">
+            <div class="log-title"><span class="log-tag tag-success">SUCCESS</span> Qdrant · Golden pattern saved</div>
+            <div class="log-meta">vec_0x4f2a · collection=design-sage · agent=Design Sage · embed=text-3-large</div>
+            <div class="log-expand">
+<span class="resp-cm">// payload</span>
+{
+  <span class="resp-kw">"vector_id"</span>: <span class="resp-str">"vec_0x4f2a"</span>,
+  <span class="resp-kw">"agent"</span>: <span class="resp-str">"design-sage"</span>,
+  <span class="resp-kw">"score"</span>: <span class="resp-num">9.1</span>,
+  <span class="resp-kw">"exercise"</span>: <span class="resp-str">"#214"</span>,
+  <span class="resp-kw">"tags"</span>: [<span class="resp-str">"motion"</span>, <span class="resp-str">"gsap"</span>, <span class="resp-str">"scroll-trigger"</span>],
+  <span class="resp-kw">"dim"</span>: <span class="resp-num">1536</span>,
+  <span class="resp-kw">"latency_ms"</span>: <span class="resp-num">112</span>
+}
+            </div>
+          </div>
+        </div>
+
+        <div class="log-row">
+          <span class="log-time">14:31:44.882</span>
+          <span class="log-level"><span style="width:7px;height:7px;border-radius:50%;display:block;background:var(--error)"></span></span>
+          <div class="log-body">
+            <div class="log-title"><span class="log-tag tag-error">ERROR</span> Claude API · Rate limit hit · retry in 30s</div>
+            <div class="log-meta">status=429 · model=sonnet-4-6 · request_id=req_0a82f · agent=Refactor Titan</div>
+          </div>
+        </div>
+
+        <div class="log-row">
+          <span class="log-time">14:31:30.041</span>
+          <span class="log-level"><span style="width:7px;height:7px;border-radius:50%;display:block;background:var(--warning)"></span></span>
+          <div class="log-body">
+            <div class="log-title"><span class="log-tag tag-warn">WARN</span> Qdrant · Connection slow · 847ms</div>
+            <div class="log-meta">p95=210ms · threshold=400ms · cluster=primary-eu</div>
+          </div>
+        </div>
+
+        <div class="log-row">
+          <span class="log-time">14:31:15.220</span>
+          <span class="log-level"><span style="width:7px;height:7px;border-radius:50%;display:block;background:var(--info)"></span></span>
+          <div class="log-body">
+            <div class="log-title"><span class="log-tag">INFO</span> Training · Session #043 started · Design Sage</div>
+            <div class="log-meta">range=#205..#214 · difficulty=mid · 10 exercises queued</div>
+          </div>
+        </div>
+
+        <div class="log-row">
+          <span class="log-time">14:30:48.901</span>
+          <span class="log-level"><span style="width:7px;height:7px;border-radius:50%;display:block;background:var(--success)"></span></span>
+          <div class="log-body">
+            <div class="log-title"><span class="log-tag tag-success">SUCCESS</span> Refactor Titan · Exercise #198 completed</div>
+            <div class="log-meta">score=8.9 · tokens=2,103 · latency=5.1s · model=sonnet-4-6</div>
+          </div>
+        </div>
+
+        <div class="log-row">
+          <span class="log-time">14:30:21.563</span>
+          <span class="log-level"><span style="width:7px;height:7px;border-radius:50%;display:block;background:var(--info)"></span></span>
+          <div class="log-body">
+            <div class="log-title"><span class="log-tag">INFO</span> Scheduler · Nightly re-embed enqueued</div>
+            <div class="log-meta">collection=all · est_cost=$1.24 · vectors=148 · model=text-3-large</div>
+          </div>
+        </div>
+
+        <div class="log-row">
+          <span class="log-time">14:29:55.118</span>
+          <span class="log-level"><span style="width:7px;height:7px;border-radius:50%;display:block;background:var(--warning)"></span></span>
+          <div class="log-body">
+            <div class="log-title"><span class="log-tag tag-warn">WARN</span> Naming Nomad · Score dipped below threshold</div>
+            <div class="log-meta">score=5.4 · last_5_avg=5.8 · suggested action=review prompt v2.1</div>
+          </div>
+        </div>
+
+        <div class="log-row">
+          <span class="log-time">14:29:31.005</span>
+          <span class="log-level"><span style="width:7px;height:7px;border-radius:50%;display:block;background:var(--ink-tertiary)"></span></span>
+          <div class="log-body">
+            <div class="log-title"><span class="log-tag tag-debug">DEBUG</span> Qdrant · Search executed</div>
+            <div class="log-meta">query="dark dashboard motion" · k=12 · filter={score:≥7} · ms=42</div>
+          </div>
+        </div>
+
+        <div class="log-row">
+          <span class="log-time">14:28:58.741</span>
+          <span class="log-level"><span style="width:7px;height:7px;border-radius:50%;display:block;background:var(--error)"></span></span>
+          <div class="log-body">
+            <div class="log-title"><span class="log-tag tag-error">ERROR</span> Test Gardener · Tool call failed · playwright timeout</div>
+            <div class="log-meta">exercise=#102 · attempt=2/3 · stack trace available</div>
+          </div>
+        </div>
+
+        <div class="log-row">
+          <span class="log-time">14:28:22.330</span>
+          <span class="log-level"><span style="width:7px;height:7px;border-radius:50%;display:block;background:var(--info)"></span></span>
+          <div class="log-body">
+            <div class="log-title"><span class="log-tag">INFO</span> Claude Code · Skill activated · framer-agent.md v2.1</div>
+            <div class="log-meta">user=leo · session=cc-0148 · files_in_ctx=12</div>
+          </div>
+        </div>
+
+        <div class="log-row">
+          <span class="log-time">14:27:59.114</span>
+          <span class="log-level"><span style="width:7px;height:7px;border-radius:50%;display:block;background:var(--success)"></span></span>
+          <div class="log-body">
+            <div class="log-title"><span class="log-tag tag-success">SUCCESS</span> Query Oracle · Exercise #156 completed</div>
+            <div class="log-meta">score=8.7 · tokens=1,402 · latency=2.8s · saved=★</div>
+          </div>
+        </div>
+
+        <div class="log-row">
+          <span class="log-time">14:27:42.808</span>
+          <span class="log-level"><span style="width:7px;height:7px;border-radius:50%;display:block;background:var(--ink-tertiary)"></span></span>
+          <div class="log-body">
+            <div class="log-title"><span class="log-tag tag-debug">DEBUG</span> API · Token bucket refill · 200 → 1000</div>
+            <div class="log-meta">org=obsidian · window=1m · model=sonnet-4-6</div>
+          </div>
+        </div>
+
+        <div class="log-row">
+          <span class="log-time">14:27:11.402</span>
+          <span class="log-level"><span style="width:7px;height:7px;border-radius:50%;display:block;background:var(--info)"></span></span>
+          <div class="log-body">
+            <div class="log-title"><span class="log-tag">INFO</span> Memory · Knowledge Graph rebuild complete</div>
+            <div class="log-meta">nodes=148 · edges=312 · modularity=0.47 · build_ms=1180</div>
+          </div>
+        </div>
+
+      </section>
+    </div>
+  </main>
+</div>
+
+<script src="sidebar.js"></script>
+<script>renderShell({active: 'logs', chips: ['filter errors only', 'pause stream', 'export last hour']});</script>
+
+<script>
+  // Click-to-expand on log rows
+  document.querySelectorAll('.log-row').forEach(row => {
+    row.addEventListener('click', () => {
+      // Only expand if it has an expand panel
+      if (row.querySelector('.log-expand')) row.classList.toggle('expanded');
+    });
+  });
+</script>
+</body>
+</html>

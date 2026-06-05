@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Training · Obsidian Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css">
+<style>
+  .training-layout {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    gap: 0;
+    height: calc(100vh - 91px);
+    overflow: hidden;
+  }
+  .train-aside {
+    border-right: 1px solid var(--hairline);
+    padding: 18px 16px;
+    overflow-y: auto;
+  }
+  .train-main {
+    padding: 22px 28px 110px;
+    overflow-y: auto;
+  }
+
+  .aside-section { margin-bottom: 24px; }
+  .aside-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-tertiary);
+    margin-bottom: 10px;
+    font-weight: 500;
+  }
+  .agent-pick {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: var(--r-md);
+    cursor: pointer;
+    margin-bottom: 2px;
+    position: relative;
+  }
+  .agent-pick:hover { background: var(--surface-1); }
+  .agent-pick.active { background: var(--surface-2); }
+  .agent-pick.active::before {
+    content: '';
+    position: absolute;
+    left: -16px;
+    top: 8px;
+    bottom: 8px;
+    width: 2px;
+    background: var(--accent);
+    border-radius: 2px;
+  }
+  .agent-pick .meta { flex: 1; min-width: 0; }
+  .agent-pick .nm { font-size: 13px; color: var(--ink); }
+  .agent-pick .role { font-size: 11px; color: var(--ink-tertiary); margin-top: 1px; }
+  .agent-pick .sc { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-subtle); }
+
+  .pill-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pill-difficulty {
+    padding: 4px 11px;
+    border-radius: var(--r-pill);
+    font-size: 11.5px;
+    cursor: pointer;
+    border: 1px solid var(--hairline);
+    background: transparent;
+    font-weight: 500;
+  }
+  .pill-difficulty.easy { color: var(--success); border-color: rgba(39,166,68,0.4); }
+  .pill-difficulty.easy.active { background: rgba(39,166,68,0.12); }
+  .pill-difficulty.mid { color: var(--warning); border-color: rgba(229,160,13,0.4); }
+  .pill-difficulty.mid.active { background: rgba(229,160,13,0.14); }
+  .pill-difficulty.hard { color: var(--error); border-color: rgba(229,72,77,0.4); }
+  .pill-difficulty.hard.active { background: rgba(229,72,77,0.12); }
+
+  /* Main zone */
+  .train-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .train-progress {
+    display: flex;
+    gap: 22px;
+    align-items: center;
+    color: var(--ink-subtle);
+    font-size: 12.5px;
+  }
+  .train-progress b {
+    font-family: var(--font-mono);
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .train-progress .sep { width: 1px; height: 14px; background: var(--hairline); }
+
+  .ex-card {
+    background: var(--surface-1);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-xl);
+    padding: 28px;
+    margin-bottom: 16px;
+  }
+  .ex-card-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .ex-id {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--accent-hover);
+    background: var(--accent-soft);
+    padding: 3px 8px;
+    border-radius: var(--r-xs);
+    border: 1px solid rgba(94,106,210,0.25);
+  }
+  .ex-card-title { font-size: 22px; font-weight: 600; letter-spacing: -0.4px; line-height: 1.25; margin-bottom: 6px; }
+  .ex-card-desc { font-size: 14.5px; color: var(--ink-muted); line-height: 1.55; }
+  .ex-card-tags { display: flex; gap: 6px; margin-top: 14px; flex-wrap: wrap; }
+  .send-btn {
+    width: 100%;
+    padding: 11px 16px;
+    margin-top: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: var(--r-md);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background .12s ease;
+  }
+  .send-btn:hover { background: var(--accent-hover); }
+  .send-btn svg { width: 14px; height: 14px; }
+
+  .response-card {
+    background: var(--surface-2);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-xl);
+    padding: 20px;
+    margin-bottom: 16px;
+    min-height: 320px;
+    max-height: 420px;
+    overflow-y: auto;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    line-height: 1.7;
+    color: var(--ink-muted);
+    position: relative;
+  }
+  .response-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+    font-family: var(--font-sans);
+    font-size: 12px;
+    color: var(--ink-subtle);
+  }
+  .pulse-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--success);
+    box-shadow: 0 0 0 0 rgba(39,166,68,0.6);
+    animation: pulse 1.6s infinite;
+  }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(39,166,68,0.6); }
+    70% { box-shadow: 0 0 0 8px rgba(39,166,68,0); }
+    100% { box-shadow: 0 0 0 0 rgba(39,166,68,0); }
+  }
+  .cursor-blink::after {
+    content: '▍';
+    display: inline-block;
+    color: var(--accent-hover);
+    animation: blink 1s infinite;
+    margin-left: 2px;
+  }
+  @keyframes blink {
+    0%, 50% { opacity: 1; } 51%, 100% { opacity: 0; }
+  }
+  .resp-kw { color: var(--accent-hover); }
+  .resp-str { color: var(--success); }
+  .resp-cm { color: var(--ink-tertiary); }
+  .resp-num { color: var(--warning); }
+
+  .score-card {
+    background: var(--surface-1);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-xl);
+    padding: 22px;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 20px;
+    align-items: end;
+  }
+  .score-input-block { grid-column: 1 / 2; }
+  .score-input-label { font-size: 11px; color: var(--ink-tertiary); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; }
+  .score-input-row { display: flex; align-items: center; gap: 8px; }
+  .score-num-input {
+    width: 64px;
+    background: var(--surface-2);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-md);
+    padding: 8px 10px;
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 22px;
+    font-weight: 500;
+    text-align: center;
+    outline: none;
+    transition: border-color .12s ease;
+  }
+  .score-num-input:focus { border-color: var(--accent); }
+  .score-out-of { font-family: var(--font-mono); font-size: 14px; color: var(--ink-subtle); }
+  .score-meta { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--ink-subtle); }
+  .score-meta b { color: var(--ink); font-family: var(--font-mono); }
+  .score-actions { display: flex; gap: 8px; justify-content: flex-end; }
+  .star-btn svg { fill: #fff; }
+</style>
+</head>
+<body data-screen-label="Obsidian / Training">
+
+<div id="app">
+  <main class="main">
+    <header class="page-head">
+      <div>
+        <div class="crumb"><a href="index.html">Studio</a><span class="sep">/</span><span class="current">Training</span></div>
+        <h1 class="page-title">Training Center</h1>
+        <div class="page-sub"><span class="t-mono ink-muted">412</span> / 1,150 exercises · Global avg <span class="t-mono ink-accent">7.4</span></div>
+      </div>
+      <div class="page-actions">
+        <button class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 3v18"/></svg>Curriculum</button>
+        <button class="btn btn-primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>Start Session</button>
+      </div>
+    </header>
+
+    <div class="training-layout">
+      <aside class="train-aside">
+        <div class="aside-section">
+          <div class="aside-label">Select Agent</div>
+          <div class="agent-pick active">
+            <span class="catdot cat-frontend"></span>
+            <div class="meta"><div class="nm">Design Sage</div><div class="role">Frontend</div></div>
+            <div class="sc">9.2</div>
+          </div>
+          <div class="agent-pick">
+            <span class="catdot cat-backend"></span>
+            <div class="meta"><div class="nm">Refactor Titan</div><div class="role">Backend</div></div>
+            <div class="sc">8.9</div>
+          </div>
+          <div class="agent-pick">
+            <span class="catdot cat-data"></span>
+            <div class="meta"><div class="nm">Query Oracle</div><div class="role">Data</div></div>
+            <div class="sc">8.4</div>
+          </div>
+          <div class="agent-pick">
+            <span class="catdot cat-llm"></span>
+            <div class="meta"><div class="nm">Prompt Botanist</div><div class="role">LLM</div></div>
+            <div class="sc">8.1</div>
+          </div>
+          <div class="agent-pick">
+            <span class="catdot cat-devops"></span>
+            <div class="meta"><div class="nm">Code Cartographer</div><div class="role">DevOps</div></div>
+            <div class="sc">7.6</div>
+          </div>
+          <div class="agent-pick">
+            <span class="catdot cat-frontend"></span>
+            <div class="meta"><div class="nm">Motion Cartwheel</div><div class="role">Frontend</div></div>
+            <div class="sc">7.1</div>
+          </div>
+          <div class="agent-pick">
+            <span class="catdot cat-content"></span>
+            <div class="meta"><div class="nm">Test Gardener</div><div class="role">QA</div></div>
+            <div class="sc">6.3</div>
+          </div>
+        </div>
+
+        <div class="aside-section">
+          <div class="aside-label">Difficulty</div>
+          <div class="pill-row">
+            <button class="pill-difficulty easy">Easy</button>
+            <button class="pill-difficulty mid active">Mid</button>
+            <button class="pill-difficulty hard">Hard</button>
+          </div>
+        </div>
+
+        <div class="aside-section">
+          <div class="aside-label">Category</div>
+          <div class="pill-row">
+            <span class="pill active">Motion</span>
+            <span class="pill">CSS</span>
+            <span class="pill">API</span>
+            <span class="pill">Layout</span>
+            <span class="pill">Tokens</span>
+          </div>
+        </div>
+
+        <div class="aside-section">
+          <div class="aside-label">Session</div>
+          <div style="font-size:12.5px;color:var(--ink-muted);line-height:1.7">
+            <div style="display:flex;justify-content:space-between"><span>Run #</span><b class="t-mono ink-accent">043</b></div>
+            <div style="display:flex;justify-content:space-between"><span>Started</span><b class="t-mono">14:21</b></div>
+            <div style="display:flex;justify-content:space-between"><span>Exercises</span><b class="t-mono">7 / 10</b></div>
+            <div style="display:flex;justify-content:space-between"><span>Avg score</span><b class="t-mono ink-accent">8.3</b></div>
+          </div>
+        </div>
+      </aside>
+
+      <section class="train-main">
+        <div class="ex-card">
+          <div class="ex-card-head">
+            <span class="ex-id">EX #043</span>
+            <span class="pill-difficulty mid active" style="cursor:default">Mid</span>
+            <span class="t-caption" style="margin-left:auto">7 of 10 · ~6 min remaining</span>
+          </div>
+          <div class="ex-card-title">Build a GSAP scroll animation with a pinned hero and morphing SVG path</div>
+          <div class="ex-card-desc">
+            The hero should pin for 1.5 viewport heights. As the user scrolls, the SVG hero illustration must morph through 3 states (logo → wordmark → product silhouette), and a horizontal line should sweep across at 60% progress. Output tokens-first, then HTML, then a brief note on the easing choices.
+          </div>
+          <div class="ex-card-tags">
+            <span class="tag">motion</span>
+            <span class="tag">gsap</span>
+            <span class="tag">scroll-trigger</span>
+            <span class="tag">svg-morph</span>
+          </div>
+          <button class="send-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+            Send to Design Sage
+          </button>
+        </div>
+
+        <div class="response-card">
+          <div class="response-head">
+            <span class="pulse-dot"></span>
+            <span>Design Sage is responding</span>
+            <span style="margin-left:auto;color:var(--ink-tertiary);font-family:var(--font-mono)">2.1s · 1,418 tokens</span>
+          </div>
+<span class="resp-cm">/* tokens.css */</span>
+<span class="resp-kw">:root</span> {
+  <span class="resp-kw">--hero-pin</span>: <span class="resp-num">1.5</span>;
+  <span class="resp-kw">--morph-ease</span>: <span class="resp-str">"power3.inOut"</span>;
+  <span class="resp-kw">--sweep-trigger</span>: <span class="resp-num">0.6</span>;
+}
+
+<span class="resp-cm">/* hero.js — GSAP timeline */</span>
+gsap.<span class="resp-kw">registerPlugin</span>(ScrollTrigger, MorphSVG);
+
+<span class="resp-kw">const</span> tl = gsap.<span class="resp-kw">timeline</span>({
+  scrollTrigger: {
+    trigger: <span class="resp-str">".hero"</span>,
+    start: <span class="resp-str">"top top"</span>,
+    end: <span class="resp-str">"+=150%"</span>,
+    pin: <span class="resp-num">true</span>,
+    scrub: <span class="resp-num">0.4</span>,
+  }
+});
+
+tl.<span class="resp-kw">to</span>(<span class="resp-str">"#hero-svg"</span>, { morphSVG: <span class="resp-str">"#logo"</span>, ease: <span class="resp-str">"power3.inOut"</span> }, <span class="resp-num">0</span>)
+  .<span class="resp-kw">to</span>(<span class="resp-str">"#hero-svg"</span>, { morphSVG: <span class="resp-str">"#wordmark"</span>, ease: <span class="resp-str">"power3.inOut"</span> }, <span class="resp-num">0.3</span>)
+  .<span class="resp-kw">to</span>(<span class="resp-str">"#hero-svg"</span>, { morphSVG: <span class="resp-str">"#silhouette"</span>, ease: <span class="resp-str">"power3.inOut"</span> }, <span class="resp-num">0.6</span>)
+  .<span class="resp-kw">fromTo</span>(<span class="resp-str">".sweep"</span>, { x: <span class="resp-str">"-100%"</span> }, { x: <span class="resp-str">"100%"</span>, duration: <span class="resp-num">0.4</span> }, <span class="resp-num">0.6</span>);
+
+<span class="resp-cm">// Note: power3.inOut keeps the morph weighted toward<span class="cursor-blink"></span></span>
+        </div>
+
+        <div class="score-card">
+          <div class="score-input-block">
+            <div class="score-input-label">Score this run</div>
+            <div class="score-input-row">
+              <input class="score-num-input" type="number" value="8" min="1" max="10">
+              <span class="score-out-of">/ 10</span>
+            </div>
+          </div>
+          <div class="score-meta">
+            <div>Quality <b>8.0</b> · Style <b>8.4</b> · Correctness <b>9.1</b></div>
+            <div>Tokens <b>1,418</b> · Latency <b>4.2s</b> · Cost <b>$0.021</b></div>
+          </div>
+          <div class="score-actions">
+            <button class="btn">Skip</button>
+            <button class="btn">Save</button>
+            <button class="btn btn-primary star-btn">
+              <svg viewBox="0 0 24 24" width="12" height="12"><path d="M12 2l2.4 6.4L21 9l-5 4.7L17.2 21 12 17.3 6.8 21 8 13.7 3 9l6.6-.6L12 2z"/></svg>
+              Save to Qdrant
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script src="sidebar.js"></script>
+<script>renderShell({active: 'training', chips: ['next exercise', 'increase difficulty', 'save & continue']});</script>
+</body>
+</html>

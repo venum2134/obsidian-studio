@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Memory · Qdrant · Obsidian Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css">
+<style>
+  .mem-layout {
+    display: grid;
+    grid-template-columns: 220px 1fr 320px;
+    gap: 0;
+    height: calc(100vh - 91px);
+    overflow: hidden;
+  }
+  .filter-aside {
+    border-right: 1px solid var(--hairline);
+    padding: 18px 14px;
+    overflow-y: auto;
+  }
+  .vector-main {
+    padding: 20px 24px 120px;
+    overflow-y: auto;
+  }
+  .detail-aside {
+    border-left: 1px solid var(--hairline);
+    padding: 20px;
+    overflow-y: auto;
+  }
+
+  .filter-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-tertiary);
+    font-weight: 500;
+    margin: 16px 6px 8px;
+  }
+  .filter-label:first-of-type { margin-top: 0; }
+
+  .coll-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    color: var(--ink-subtle);
+    cursor: pointer;
+    margin-bottom: 1px;
+    position: relative;
+  }
+  .coll-item:hover { background: var(--surface-1); color: var(--ink); }
+  .coll-item.active {
+    background: var(--surface-2);
+    color: var(--ink);
+  }
+  .coll-item.active::before {
+    content: ''; position: absolute; left: -14px; top: 6px; bottom: 6px;
+    width: 2px; background: var(--accent); border-radius: 2px;
+  }
+  .coll-item .nm { flex: 1; }
+  .coll-item .ct {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--ink-tertiary);
+  }
+  .coll-item.active .ct { color: var(--accent-hover); }
+
+  .mem-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+  .mem-search {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 12px;
+    background: var(--surface-1);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-md);
+  }
+  .mem-search input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 13px;
+  }
+  .mem-search input::placeholder { color: var(--ink-tertiary); }
+  .mem-search svg { width: 13px; height: 13px; color: var(--ink-subtle); }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 10px;
+  }
+  .vec-card {
+    background: var(--surface-1);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-lg);
+    padding: 14px;
+    cursor: pointer;
+    transition: background .12s ease, border-color .12s ease;
+    position: relative;
+  }
+  .vec-card:hover { background: var(--surface-2); border-color: var(--hairline-strong); }
+  .vec-card.selected {
+    background: var(--surface-2);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent), 0 0 22px rgba(94,106,210,0.15);
+  }
+  .vec-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .vec-head .nm {
+    font-size: 12px;
+    color: var(--ink-muted);
+    flex: 1;
+  }
+  .vec-head .sc { font-family: var(--font-mono); font-size: 11.5px; color: var(--accent-hover); font-weight: 500; }
+  .vec-star { color: var(--warning); font-size: 11px; }
+  .vec-preview {
+    font-size: 12.5px;
+    color: var(--ink-muted);
+    line-height: 1.5;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    margin-bottom: 12px;
+    min-height: 38px;
+  }
+  .vec-foot {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .vec-id {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--ink-tertiary);
+    margin-top: 10px;
+  }
+
+  /* Detail pane */
+  .detail-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .detail-id {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--accent-hover);
+    background: var(--accent-soft);
+    padding: 2px 7px;
+    border-radius: 4px;
+  }
+  .detail-title { font-size: 16px; font-weight: 600; letter-spacing: -0.3px; line-height: 1.3; margin: 4px 0 14px; }
+
+  .kv-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    font-size: 12px;
+    border-top: 1px solid var(--hairline);
+  }
+  .kv-row:first-of-type { border-top: none; padding-top: 0; }
+  .kv-row .k { color: var(--ink-subtle); }
+  .kv-row .v { color: var(--ink); font-family: var(--font-mono); font-size: 11.5px; }
+
+  .response-snippet {
+    background: var(--surface-2);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-md);
+    padding: 12px 14px;
+    margin-top: 14px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--ink-muted);
+    line-height: 1.6;
+    max-height: 280px;
+    overflow-y: auto;
+  }
+  .resp-kw { color: var(--accent-hover); }
+  .resp-str { color: var(--success); }
+  .resp-cm { color: var(--ink-tertiary); }
+
+  .similar-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    font-size: 12px;
+    border-top: 1px solid var(--hairline);
+    cursor: pointer;
+  }
+  .similar-row:hover { color: var(--ink); }
+  .similar-row .nm { flex: 1; color: var(--ink-muted); }
+  .similar-row .sim { font-family: var(--font-mono); font-size: 11px; color: var(--ink-tertiary); }
+</style>
+</head>
+<body data-screen-label="Obsidian / Memory">
+
+<div id="app">
+  <main class="main">
+    <header class="page-head">
+      <div>
+        <div class="crumb"><a href="index.html">Studio</a><span class="sep">/</span><span class="current">Memory · Qdrant</span></div>
+        <h1 class="page-title">Memory</h1>
+        <div class="page-sub">
+          <span class="t-mono ink-muted">148</span> vectors ·
+          <span class="t-mono ink-muted">12</span> collections ·
+          <span class="t-mono ink-muted">1,536</span>-dim · cluster
+          <span style="color:var(--success)">●</span> healthy
+        </div>
+      </div>
+      <div class="page-actions">
+        <button class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Export</button>
+        <button class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg>Ingest</button>
+        <a class="btn btn-primary" href="knowledge-graph.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg>
+          View as Graph
+        </a>
+      </div>
+    </header>
+
+    <div class="mem-layout">
+      <!-- Filters -->
+      <aside class="filter-aside">
+        <div class="filter-label">Collections</div>
+        <div class="coll-item active"><span class="nm">All vectors</span><span class="ct">148</span></div>
+        <div class="coll-item"><span class="catdot cat-frontend"></span><span class="nm">Design Sage</span><span class="ct">22</span></div>
+        <div class="coll-item"><span class="catdot cat-frontend"></span><span class="nm">Motion Cartwheel</span><span class="ct">11</span></div>
+        <div class="coll-item"><span class="catdot cat-backend"></span><span class="nm">Refactor Titan</span><span class="ct">26</span></div>
+        <div class="coll-item"><span class="catdot cat-data"></span><span class="nm">Query Oracle</span><span class="ct">19</span></div>
+        <div class="coll-item"><span class="catdot cat-llm"></span><span class="nm">Prompt Botanist</span><span class="ct">17</span></div>
+        <div class="coll-item"><span class="catdot cat-devops"></span><span class="nm">Code Cartographer</span><span class="ct">14</span></div>
+        <div class="coll-item"><span class="catdot cat-content"></span><span class="nm">Test Gardener</span><span class="ct">12</span></div>
+        <div class="coll-item"><span class="catdot cat-backend"></span><span class="nm">Vector Whisperer</span><span class="ct">9</span></div>
+        <div class="coll-item"><span class="catdot cat-llm"></span><span class="nm">Naming Nomad</span><span class="ct">7</span></div>
+
+        <div class="filter-label">Score filter</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <span class="pill active">≥ 7</span>
+          <span class="pill">≥ 8</span>
+          <span class="pill">≥ 9</span>
+          <span class="pill">All</span>
+        </div>
+
+        <div class="filter-label">Type</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <span class="pill active">Golden ★</span>
+          <span class="pill">All</span>
+        </div>
+
+        <div class="filter-label">Tags</div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap">
+          <span class="tag">motion</span>
+          <span class="tag">gsap</span>
+          <span class="tag">tokens</span>
+          <span class="tag">sql</span>
+          <span class="tag">refactor</span>
+          <span class="tag">eval</span>
+          <span class="tag">i18n</span>
+          <span class="tag">infra</span>
+        </div>
+      </aside>
+
+      <!-- Vector grid -->
+      <section class="vector-main">
+        <div class="mem-toolbar">
+          <div class="mem-search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+            <input type="text" placeholder="Semantic search · &quot;dark dashboard motion choreography&quot;" />
+            <span class="kbd">⌘K</span>
+          </div>
+          <button class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18M6 12h12M10 18h4"/></svg>Sort: Score</button>
+          <button class="btn btn-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></button>
+        </div>
+
+        <div class="grid">
+          <div class="vec-card selected">
+            <div class="vec-head">
+              <span class="catdot cat-frontend"></span>
+              <span class="nm">Design Sage</span>
+              <span class="vec-star">★</span>
+              <span class="sc">9.1</span>
+            </div>
+            <div class="vec-preview">GSAP timeline pinning hero for 150% viewport, morphing SVG through 3 states with power3.inOut easing…</div>
+            <div class="vec-foot"><span class="tag">motion</span><span class="tag">gsap</span><span class="tag">scroll</span></div>
+            <div class="vec-id">vec_0x4f2a · EX #214</div>
+          </div>
+
+          <div class="vec-card">
+            <div class="vec-head"><span class="catdot cat-frontend"></span><span class="nm">Design Sage</span><span class="vec-star">★</span><span class="sc">8.9</span></div>
+            <div class="vec-preview">SVG stroke-dashoffset reveal pattern — single transform, no jank, respects prefers-reduced-motion…</div>
+            <div class="vec-foot"><span class="tag">svg</span><span class="tag">reveal</span><span class="tag">a11y</span></div>
+            <div class="vec-id">vec_0x4f1b · EX #211</div>
+          </div>
+
+          <div class="vec-card">
+            <div class="vec-head"><span class="catdot cat-backend"></span><span class="nm">Refactor Titan</span><span class="vec-star">★</span><span class="sc">9.3</span></div>
+            <div class="vec-preview">Async context manager refactor splitting connection pool from query dispatch; 38% fewer leaks in stress test…</div>
+            <div class="vec-foot"><span class="tag">python</span><span class="tag">async</span><span class="tag">refactor</span></div>
+            <div class="vec-id">vec_0x4e8c · EX #198</div>
+          </div>
+
+          <div class="vec-card">
+            <div class="vec-head"><span class="catdot cat-data"></span><span class="nm">Query Oracle</span><span class="vec-star">★</span><span class="sc">8.7</span></div>
+            <div class="vec-preview">Window-function CTE for retention cohorts; replaces 3 self-joins with one pass, p95 latency 41ms…</div>
+            <div class="vec-foot"><span class="tag">sql</span><span class="tag">cte</span><span class="tag">window</span></div>
+            <div class="vec-id">vec_0x4d2f · EX #156</div>
+          </div>
+
+          <div class="vec-card">
+            <div class="vec-head"><span class="catdot cat-llm"></span><span class="nm">Prompt Botanist</span><span class="vec-star">★</span><span class="sc">8.6</span></div>
+            <div class="vec-preview">XML-tagged scaffolding for eval prompts; uses &lt;rubric&gt; + &lt;negative&gt; sections to anchor scoring…</div>
+            <div class="vec-foot"><span class="tag">eval</span><span class="tag">prompt</span><span class="tag">xml</span></div>
+            <div class="vec-id">vec_0x4d0a · EX #142</div>
+          </div>
+
+          <div class="vec-card">
+            <div class="vec-head"><span class="catdot cat-frontend"></span><span class="nm">Motion Cartwheel</span><span class="sc">7.8</span></div>
+            <div class="vec-preview">Spring physics for drawer transitions — stiffness 220, damping 26, mass 1; feels native on iOS Safari…</div>
+            <div class="vec-foot"><span class="tag">spring</span><span class="tag">framer</span></div>
+            <div class="vec-id">vec_0x4c91 · EX #128</div>
+          </div>
+
+          <div class="vec-card">
+            <div class="vec-head"><span class="catdot cat-devops"></span><span class="nm">Code Cartographer</span><span class="vec-star">★</span><span class="sc">8.2</span></div>
+            <div class="vec-preview">Terraform module factoring out network ACLs into reusable lib; reduces blast radius for staging changes…</div>
+            <div class="vec-foot"><span class="tag">terraform</span><span class="tag">infra</span></div>
+            <div class="vec-id">vec_0x4bd1 · EX #117</div>
+          </div>
+
+          <div class="vec-card">
+            <div class="vec-head"><span class="catdot cat-content"></span><span class="nm">Test Gardener</span><span class="sc">7.3</span></div>
+            <div class="vec-preview">Playwright auth fixture using storageState; cuts E2E suite runtime 47% by skipping login per test…</div>
+            <div class="vec-foot"><span class="tag">playwright</span><span class="tag">e2e</span></div>
+            <div class="vec-id">vec_0x4ba2 · EX #102</div>
+          </div>
+
+          <div class="vec-card">
+            <div class="vec-head"><span class="catdot cat-backend"></span><span class="nm">Vector Whisperer</span><span class="sc">7.1</span></div>
+            <div class="vec-preview">Qdrant payload schema for golden patterns — agent_id, score, tags, ex_id; HNSW m=16 ef=128…</div>
+            <div class="vec-foot"><span class="tag">qdrant</span><span class="tag">schema</span></div>
+            <div class="vec-id">vec_0x4b30 · EX #91</div>
+          </div>
+
+          <div class="vec-card">
+            <div class="vec-head"><span class="catdot cat-frontend"></span><span class="nm">Design Sage</span><span class="sc">7.4</span></div>
+            <div class="vec-preview">Choreographed card hover sequence — y-offset, shadow expand, then text micro-fade; 220ms total budget…</div>
+            <div class="vec-foot"><span class="tag">hover</span><span class="tag">choreo</span></div>
+            <div class="vec-id">vec_0x4ab9 · EX #82</div>
+          </div>
+
+          <div class="vec-card">
+            <div class="vec-head"><span class="catdot cat-llm"></span><span class="nm">Naming Nomad</span><span class="sc">6.8</span></div>
+            <div class="vec-preview">FR↔EN tone matrix for status copy — playful in marketing, terse in error states, calm in confirmations…</div>
+            <div class="vec-foot"><span class="tag">i18n</span><span class="tag">tone</span></div>
+            <div class="vec-id">vec_0x4a44 · EX #74</div>
+          </div>
+
+          <div class="vec-card">
+            <div class="vec-head"><span class="catdot cat-data"></span><span class="nm">Query Oracle</span><span class="sc">7.6</span></div>
+            <div class="vec-preview">Materialized view refresh strategy keyed by event_time bucket; backfill safe, no downtime for readers…</div>
+            <div class="vec-foot"><span class="tag">sql</span><span class="tag">mv</span></div>
+            <div class="vec-id">vec_0x49d8 · EX #66</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Detail -->
+      <aside class="detail-aside">
+        <div class="detail-head">
+          <span class="detail-id">vec_0x4f2a</span>
+          <span class="vec-star" style="color:var(--warning);font-size:13px">★ Golden</span>
+        </div>
+        <div class="detail-title">GSAP scroll-pin storyline with morphing SVG</div>
+
+        <div style="margin-bottom:18px">
+          <div class="kv-row"><span class="k">Agent</span><span class="v"><span class="catdot cat-frontend" style="display:inline-block;margin-right:6px;vertical-align:middle"></span>Design Sage</span></div>
+          <div class="kv-row"><span class="k">Score</span><span class="v" style="color:var(--accent-hover)">9.1 / 10</span></div>
+          <div class="kv-row"><span class="k">Exercise</span><span class="v">EX #214</span></div>
+          <div class="kv-row"><span class="k">Saved</span><span class="v">2 min ago</span></div>
+          <div class="kv-row"><span class="k">Model</span><span class="v">sonnet-4-6</span></div>
+          <div class="kv-row"><span class="k">Tokens</span><span class="v">1,842 → 2,103</span></div>
+          <div class="kv-row"><span class="k">Latency</span><span class="v">4.6s</span></div>
+          <div class="kv-row"><span class="k">Embedding</span><span class="v">text-3-large</span></div>
+        </div>
+
+        <div class="t-eyebrow" style="margin-bottom:8px">Tags</div>
+        <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:18px">
+          <span class="tag">motion</span><span class="tag">gsap</span><span class="tag">scroll-trigger</span><span class="tag">svg-morph</span><span class="tag">pinned-hero</span>
+        </div>
+
+        <div class="t-eyebrow" style="margin-bottom:8px">Response snippet</div>
+        <div class="response-snippet">
+<span class="resp-cm">// hero.js</span>
+<span class="resp-kw">const</span> tl = gsap.<span class="resp-kw">timeline</span>({
+  scrollTrigger: {
+    trigger: <span class="resp-str">".hero"</span>,
+    end: <span class="resp-str">"+=150%"</span>,
+    pin: true, scrub: 0.4,
+  }
+});
+tl.<span class="resp-kw">to</span>(<span class="resp-str">"#hero-svg"</span>, {
+  morphSVG: <span class="resp-str">"#wordmark"</span>,
+  ease: <span class="resp-str">"power3.inOut"</span>
+}, 0.3);
+        </div>
+        <button class="btn btn-sm" style="margin-top:10px;width:100%;justify-content:center">View full response →</button>
+
+        <div class="t-eyebrow" style="margin: 22px 0 8px">Similar patterns</div>
+        <div class="similar-row"><span class="catdot cat-frontend"></span><span class="nm">Spring drawer transition</span><span class="sim">0.91</span></div>
+        <div class="similar-row"><span class="catdot cat-frontend"></span><span class="nm">SVG stroke reveal</span><span class="sim">0.84</span></div>
+        <div class="similar-row"><span class="catdot cat-frontend"></span><span class="nm">Choreo hover sequence</span><span class="sim">0.79</span></div>
+      </aside>
+    </div>
+  </main>
+</div>
+
+<script src="sidebar.js"></script>
+<script>renderShell({active: 'memory', chips: ['re-embed all', 'find duplicates', 'export collection']});</script>
+</body>
+</html>

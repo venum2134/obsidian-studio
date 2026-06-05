@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Agents · Obsidian Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css">
+<style>
+  .agents-page { padding: 0 0 120px; }
+
+  .filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 32px;
+    border-bottom: 1px solid var(--hairline);
+    background: var(--canvas);
+    position: sticky;
+    top: 91px;
+    z-index: 4;
+  }
+  .filter-bar .search {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    background: var(--surface-1);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-md);
+    color: var(--ink-tertiary);
+    font-size: 12.5px;
+    width: 260px;
+  }
+  .filter-bar .search svg { width: 13px; height: 13px; }
+
+  .table-wrap { padding: 8px 32px 0; }
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .table thead th {
+    text-align: left;
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-tertiary);
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--hairline);
+    background: var(--canvas);
+  }
+  .table tbody tr {
+    border-bottom: 1px solid var(--hairline);
+    transition: background .1s ease;
+  }
+  .table tbody tr:hover { background: var(--surface-1); }
+  .table tbody tr:hover .row-actions { opacity: 1; }
+  .table tbody td {
+    padding: 14px;
+    font-size: 13px;
+    vertical-align: middle;
+  }
+  .agent-cell { display: flex; align-items: center; gap: 10px; min-width: 220px; }
+  .agent-meta { line-height: 1.3; }
+  .agent-meta .nm { font-size: 13.5px; font-weight: 500; color: var(--ink); letter-spacing: -0.005em; }
+  .agent-meta .sub { font-size: 12px; color: var(--ink-subtle); margin-top: 1px; }
+
+  .progress {
+    width: 120px;
+    height: 4px;
+    background: var(--surface-3);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .progress > i {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent-hover));
+    border-radius: 2px;
+  }
+  .progress.lo > i { background: linear-gradient(90deg, var(--error), #f08086); }
+  .progress.mid > i { background: linear-gradient(90deg, var(--warning), #f0c34a); }
+
+  .row-actions {
+    display: flex;
+    gap: 4px;
+    justify-content: flex-end;
+    opacity: 0;
+    transition: opacity .1s ease;
+  }
+  .row-actions .btn-icon {
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    background: transparent;
+    border-color: transparent;
+  }
+  .row-actions .btn-icon:hover { background: var(--surface-2); }
+
+  .head-stats {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    color: var(--ink-subtle);
+    font-size: 12.5px;
+  }
+  .head-stats .v { color: var(--ink); font-family: var(--font-mono); font-size: 12.5px; }
+</style>
+</head>
+<body data-screen-label="Obsidian / Agents">
+
+<div id="app">
+  <main class="main">
+    <header class="page-head">
+      <div>
+        <div class="crumb">
+          <a href="index.html">Studio</a>
+          <span class="sep">/</span>
+          <span class="current">Agents</span>
+        </div>
+        <h1 class="page-title">Agent Roster</h1>
+        <div class="page-sub">23 agents · Global avg score 7.4 · Last run 2 min ago</div>
+      </div>
+      <div class="page-actions">
+        <button class="btn btn-ghost">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18M6 12h12M10 18h4"/></svg>
+          Sort
+        </button>
+        <button class="btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+          Export
+        </button>
+        <button class="btn btn-primary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>
+          New Agent
+        </button>
+      </div>
+    </header>
+
+    <div class="filter-bar">
+      <span class="pill active">All<span class="count">23</span></span>
+      <span class="pill">Frontend<span class="count">6</span></span>
+      <span class="pill">Backend<span class="count">5</span></span>
+      <span class="pill">Content<span class="count">4</span></span>
+      <span class="pill">DevOps<span class="count">3</span></span>
+      <span class="pill">Data<span class="count">3</span></span>
+      <span class="pill">LLM<span class="count">2</span></span>
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <span>Search agents</span>
+        <span class="kbd" style="margin-left:auto">⌘K</span>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Agent</th>
+            <th>Role</th>
+            <th>Model</th>
+            <th>Score</th>
+            <th>Progress</th>
+            <th>Exercises</th>
+            <th>Last Run</th>
+            <th>Level</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><div class="agent-cell"><span class="catdot cat-frontend"></span><div class="agent-meta"><div class="nm">Design Sage</div><div class="sub">UI · Motion · Tokens</div></div></div></td>
+            <td class="ink-subtle">Frontend</td>
+            <td><span class="tag">sonnet-4-6</span></td>
+            <td><span class="score score-hi">9.2</span></td>
+            <td><div class="progress"><i style="width:92%"></i></div></td>
+            <td class="t-mono ink-muted">214</td>
+            <td class="ink-subtle">2 min ago</td>
+            <td><span class="status s-expert"><span class="d"></span>Expert</span></td>
+            <td><div class="row-actions">
+              <button class="btn btn-icon" title="Train"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="5 3 19 12 5 21 5 3"/></svg></button>
+              <button class="btn btn-icon" title="More"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
+            </div></td>
+          </tr>
+
+          <tr>
+            <td><div class="agent-cell"><span class="catdot cat-backend"></span><div class="agent-meta"><div class="nm">Refactor Titan</div><div class="sub">Python · Architecture</div></div></div></td>
+            <td class="ink-subtle">Backend</td>
+            <td><span class="tag">sonnet-4-6</span></td>
+            <td><span class="score score-hi">8.9</span></td>
+            <td><div class="progress"><i style="width:89%"></i></div></td>
+            <td class="t-mono ink-muted">198</td>
+            <td class="ink-subtle">11 min ago</td>
+            <td><span class="status s-expert"><span class="d"></span>Expert</span></td>
+            <td><div class="row-actions"><button class="btn btn-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="5 3 19 12 5 21 5 3"/></svg></button><button class="btn btn-icon"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button></div></td>
+          </tr>
+
+          <tr>
+            <td><div class="agent-cell"><span class="catdot cat-data"></span><div class="agent-meta"><div class="nm">Query Oracle</div><div class="sub">SQL · Pipelines · BI</div></div></div></td>
+            <td class="ink-subtle">Data</td>
+            <td><span class="tag">opus-4</span></td>
+            <td><span class="score score-hi">8.4</span></td>
+            <td><div class="progress"><i style="width:84%"></i></div></td>
+            <td class="t-mono ink-muted">156</td>
+            <td class="ink-subtle">26 min ago</td>
+            <td><span class="status s-senior"><span class="d"></span>Senior</span></td>
+            <td><div class="row-actions"><button class="btn btn-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="5 3 19 12 5 21 5 3"/></svg></button><button class="btn btn-icon"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button></div></td>
+          </tr>
+
+          <tr>
+            <td><div class="agent-cell"><span class="catdot cat-llm"></span><div class="agent-meta"><div class="nm">Prompt Botanist</div><div class="sub">Eval · Tuning · DSPy</div></div></div></td>
+            <td class="ink-subtle">LLM</td>
+            <td><span class="tag">sonnet-4-6</span></td>
+            <td><span class="score score-hi">8.1</span></td>
+            <td><div class="progress"><i style="width:81%"></i></div></td>
+            <td class="t-mono ink-muted">142</td>
+            <td class="ink-subtle">1 h ago</td>
+            <td><span class="status s-senior"><span class="d"></span>Senior</span></td>
+            <td><div class="row-actions"><button class="btn btn-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="5 3 19 12 5 21 5 3"/></svg></button><button class="btn btn-icon"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button></div></td>
+          </tr>
+
+          <tr>
+            <td><div class="agent-cell"><span class="catdot cat-devops"></span><div class="agent-meta"><div class="nm">Code Cartographer</div><div class="sub">Infra · CI · Terraform</div></div></div></td>
+            <td class="ink-subtle">DevOps</td>
+            <td><span class="tag">sonnet-4-6</span></td>
+            <td><span class="score score-mid">7.6</span></td>
+            <td><div class="progress mid"><i style="width:76%"></i></div></td>
+            <td class="t-mono ink-muted">128</td>
+            <td class="ink-subtle">2 h ago</td>
+            <td><span class="status s-senior"><span class="d"></span>Senior</span></td>
+            <td><div class="row-actions"><button class="btn btn-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="5 3 19 12 5 21 5 3"/></svg></button><button class="btn btn-icon"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button></div></td>
+          </tr>
+
+          <tr>
+            <td><div class="agent-cell"><span class="catdot cat-frontend"></span><div class="agent-meta"><div class="nm">Motion Cartwheel</div><div class="sub">Framer · GSAP · WebGL</div></div></div></td>
+            <td class="ink-subtle">Frontend</td>
+            <td><span class="tag">sonnet-4-6</span></td>
+            <td><span class="score score-mid">7.1</span></td>
+            <td><div class="progress mid"><i style="width:71%"></i></div></td>
+            <td class="t-mono ink-muted">98</td>
+            <td class="ink-subtle">3 h ago</td>
+            <td><span class="status s-senior"><span class="d"></span>Senior</span></td>
+            <td><div class="row-actions"><button class="btn btn-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="5 3 19 12 5 21 5 3"/></svg></button><button class="btn btn-icon"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button></div></td>
+          </tr>
+
+          <tr>
+            <td><div class="agent-cell"><span class="catdot cat-backend"></span><div class="agent-meta"><div class="nm">Vector Whisperer</div><div class="sub">Qdrant · Embeddings</div></div></div></td>
+            <td class="ink-subtle">Memory</td>
+            <td><span class="tag">haiku-4-5</span></td>
+            <td><span class="score score-mid">6.8</span></td>
+            <td><div class="progress mid"><i style="width:68%"></i></div></td>
+            <td class="t-mono ink-muted">82</td>
+            <td class="ink-subtle">5 h ago</td>
+            <td><span class="status s-junior"><span class="d"></span>Junior</span></td>
+            <td><div class="row-actions"><button class="btn btn-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="5 3 19 12 5 21 5 3"/></svg></button><button class="btn btn-icon"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button></div></td>
+          </tr>
+
+          <tr>
+            <td><div class="agent-cell"><span class="catdot cat-content"></span><div class="agent-meta"><div class="nm">Test Gardener</div><div class="sub">E2E · Playwright · Unit</div></div></div></td>
+            <td class="ink-subtle">Content / QA</td>
+            <td><span class="tag">sonnet-4-6</span></td>
+            <td><span class="score score-mid">6.3</span></td>
+            <td><div class="progress mid"><i style="width:63%"></i></div></td>
+            <td class="t-mono ink-muted">71</td>
+            <td class="ink-subtle">yesterday</td>
+            <td><span class="status s-junior"><span class="d"></span>Junior</span></td>
+            <td><div class="row-actions"><button class="btn btn-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="5 3 19 12 5 21 5 3"/></svg></button><button class="btn btn-icon"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button></div></td>
+          </tr>
+
+          <tr>
+            <td><div class="agent-cell"><span class="catdot cat-llm"></span><div class="agent-meta"><div class="nm">Naming Nomad</div><div class="sub">Copy · i18n · Tone</div></div></div></td>
+            <td class="ink-subtle">Content</td>
+            <td><span class="tag">haiku-4-5</span></td>
+            <td><span class="score score-lo">5.4</span></td>
+            <td><div class="progress lo"><i style="width:54%"></i></div></td>
+            <td class="t-mono ink-muted">52</td>
+            <td class="ink-subtle">yesterday</td>
+            <td><span class="status s-training"><span class="d"></span>In Training</span></td>
+            <td><div class="row-actions"><button class="btn btn-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="5 3 19 12 5 21 5 3"/></svg></button><button class="btn btn-icon"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button></div></td>
+          </tr>
+
+          <tr>
+            <td><div class="agent-cell"><span class="catdot cat-data"></span><div class="agent-meta"><div class="nm">Schema Forager</div><div class="sub">DBT · Lineage · Joins</div></div></div></td>
+            <td class="ink-subtle">Data</td>
+            <td><span class="tag">haiku-4-5</span></td>
+            <td><span class="score score-lo">4.9</span></td>
+            <td><div class="progress lo"><i style="width:49%"></i></div></td>
+            <td class="t-mono ink-muted">38</td>
+            <td class="ink-subtle">2 days ago</td>
+            <td><span class="status s-training"><span class="d"></span>In Training</span></td>
+            <td><div class="row-actions"><button class="btn btn-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="5 3 19 12 5 21 5 3"/></svg></button><button class="btn btn-icon"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button></div></td>
+          </tr>
+
+          <tr>
+            <td><div class="agent-cell"><span class="catdot cat-frontend"></span><div class="agent-meta"><div class="nm">A11y Owl</div><div class="sub">ARIA · Contrast · Focus</div></div></div></td>
+            <td class="ink-subtle">Frontend</td>
+            <td><span class="tag">haiku-4-5</span></td>
+            <td><span class="score score-lo">4.2</span></td>
+            <td><div class="progress lo"><i style="width:42%"></i></div></td>
+            <td class="t-mono ink-muted">21</td>
+            <td class="ink-subtle">3 days ago</td>
+            <td><span class="status s-training"><span class="d"></span>In Training</span></td>
+            <td><div class="row-actions"><button class="btn btn-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="5 3 19 12 5 21 5 3"/></svg></button><button class="btn btn-icon"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button></div></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+</div>
+
+<script src="sidebar.js"></script>
+<script>renderShell({active: 'agents', chips: ['train low scorers', 'export roster', 'compare top 3']});</script>
+</body>
+</html>

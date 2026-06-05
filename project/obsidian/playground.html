@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Playground · Obsidian Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css">
+<style>
+  .pg-layout {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    height: calc(100vh - 91px);
+    overflow: hidden;
+  }
+  .pg-config {
+    border-right: 1px solid var(--hairline);
+    padding: 22px 18px 100px;
+    overflow-y: auto;
+  }
+  .pg-output {
+    padding: 22px 24px 110px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Config */
+  .cfg-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-tertiary);
+    font-weight: 500;
+    margin-bottom: 6px;
+  }
+  .cfg-group { margin-bottom: 16px; }
+  .cfg-select {
+    width: 100%;
+    background: var(--surface-2);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-md);
+    padding: 8px 11px;
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+  }
+  .cfg-select svg.chev { margin-left: auto; width: 12px; height: 12px; color: var(--ink-tertiary); }
+  .cfg-select .tag { margin-left: auto; }
+
+  .cfg-textarea {
+    width: 100%;
+    background: var(--surface-2);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-lg);
+    padding: 12px 14px;
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    line-height: 1.55;
+    resize: none;
+    outline: none;
+    min-height: 160px;
+    transition: border-color .12s ease;
+  }
+  .cfg-textarea:focus { border-color: var(--accent); }
+  .cfg-textarea::placeholder { color: var(--ink-tertiary); }
+
+  .gen-btn {
+    width: 100%;
+    margin-top: 14px;
+    padding: 11px 14px;
+    border-radius: var(--r-md);
+    background: var(--accent);
+    color: white;
+    border: none;
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .gen-btn:hover { background: var(--accent-hover); }
+  .gen-btn svg { width: 13px; height: 13px; }
+
+  .cfg-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 0;
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--ink-muted);
+  }
+  .cfg-checkbox input { display: none; }
+  .cb-box {
+    width: 14px; height: 14px;
+    background: var(--surface-2);
+    border: 1px solid var(--hairline-strong);
+    border-radius: 4px;
+    display: grid;
+    place-items: center;
+    transition: background .12s;
+  }
+  .cb-box svg { width: 9px; height: 9px; color: white; display: none; }
+  .cfg-checkbox input:checked + .cb-box { background: var(--accent); border-color: var(--accent); }
+  .cfg-checkbox input:checked + .cb-box svg { display: block; }
+
+  /* Output */
+  .out-card {
+    background: var(--surface-1);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-xl);
+  }
+  .out-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--hairline);
+  }
+  .out-card-title {
+    font-size: 12.5px;
+    color: var(--ink-subtle);
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .out-card-title svg { width: 13px; height: 13px; }
+  .out-card-body { padding: 18px; }
+
+  /* Preview iframe */
+  .preview-frame {
+    background: linear-gradient(135deg, #1c1d1f 0%, #0f1011 100%);
+    border-radius: var(--r-lg);
+    height: 320px;
+    display: grid;
+    place-items: center;
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--hairline);
+  }
+  .preview-frame .grid-bg {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  .preview-mock {
+    background: var(--surface-2);
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--r-lg);
+    padding: 24px 28px;
+    width: 70%;
+    position: relative;
+    z-index: 1;
+    box-shadow: 0 16px 40px -8px rgba(0,0,0,0.5);
+  }
+  .preview-mock h3 { font-size: 17px; font-weight: 600; margin: 0 0 6px; letter-spacing: -0.3px; }
+  .preview-mock p { font-size: 13px; color: var(--ink-muted); margin: 0 0 14px; line-height: 1.55; }
+  .preview-mock .btn-row { display: flex; gap: 8px; }
+
+  /* Code */
+  .code-out {
+    background: var(--surface-2);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-lg);
+    padding: 16px 18px;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--ink-muted);
+    line-height: 1.6;
+    overflow-x: auto;
+    max-height: 320px;
+    overflow-y: auto;
+  }
+  .code-tools { display: flex; gap: 6px; margin-top: 12px; }
+  .resp-kw { color: var(--accent-hover); }
+  .resp-str { color: var(--success); }
+  .resp-cm { color: var(--ink-tertiary); }
+  .resp-num { color: var(--warning); }
+
+  /* Score row */
+  .score-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+  }
+  .score-block {
+    background: var(--surface-2);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-lg);
+    padding: 14px 16px;
+  }
+  .score-block .lbl { font-size: 11px; color: var(--ink-tertiary); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px; }
+  .score-block .val {
+    font-family: var(--font-mono);
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--ink);
+    letter-spacing: -0.02em;
+  }
+  .score-block.hl .val { color: var(--accent-hover); }
+
+  .session-info {
+    margin-top: 24px;
+    padding-top: 18px;
+    border-top: 1px solid var(--hairline);
+  }
+  .session-info .kv { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-subtle); padding: 5px 0; }
+  .session-info .kv b { color: var(--ink); font-family: var(--font-mono); font-weight: 500; }
+</style>
+</head>
+<body data-screen-label="Obsidian / Playground">
+
+<div id="app">
+  <main class="main">
+    <header class="page-head">
+      <div>
+        <div class="crumb"><a href="index.html">Studio</a><span class="sep">/</span><a href="#">Dev</a><span class="sep">/</span><span class="current">Playground</span></div>
+        <h1 class="page-title">Playground</h1>
+        <div class="page-sub">Free-form prompt against any agent · sandboxed · not saved unless flagged</div>
+      </div>
+      <div class="page-actions">
+        <button class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg>New Session</button>
+        <button class="btn btn-primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Save Run</button>
+      </div>
+    </header>
+
+    <div class="pg-layout">
+      <aside class="pg-config">
+        <div class="cfg-group">
+          <div class="cfg-label">Agent</div>
+          <div class="cfg-select">
+            <span class="catdot cat-frontend"></span>
+            <span>Design Sage</span>
+            <span class="tag">9.2</span>
+            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+          </div>
+        </div>
+
+        <div class="cfg-group">
+          <div class="cfg-label">Model</div>
+          <div class="cfg-select">
+            <span>claude-sonnet-4-6</span>
+            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+          </div>
+        </div>
+
+        <div class="cfg-group">
+          <div class="cfg-label">Task</div>
+          <textarea class="cfg-textarea" placeholder="Type prompt…">Build a Linear-style command palette (⌘K). Dark surface, soft inner shadow, fuzzy search across actions and entities, keyboard nav with arrow keys + enter. Include 4 example commands grouped under "Navigate" and "Actions".</textarea>
+          <button class="gen-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            Generate
+            <span style="margin-left:auto;font-family:var(--font-mono);font-size:11px;opacity:0.7">⌘↵</span>
+          </button>
+        </div>
+
+        <div class="cfg-group">
+          <div class="cfg-label">Options</div>
+          <label class="cfg-checkbox">
+            <input type="checkbox" checked>
+            <span class="cb-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></span>
+            Use agent skills
+          </label>
+          <label class="cfg-checkbox">
+            <input type="checkbox" checked>
+            <span class="cb-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></span>
+            Use memory (Qdrant)
+          </label>
+          <label class="cfg-checkbox">
+            <input type="checkbox">
+            <span class="cb-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></span>
+            Stream tokens
+          </label>
+          <label class="cfg-checkbox">
+            <input type="checkbox">
+            <span class="cb-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></span>
+            Auto-save to Qdrant if score ≥ 8.5
+          </label>
+        </div>
+
+        <div class="cfg-group">
+          <div class="cfg-label">Parameters</div>
+          <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--ink-subtle);padding:6px 0">
+            <span>Temperature</span><span class="t-mono ink-muted">0.6</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--ink-subtle);padding:6px 0">
+            <span>Max tokens</span><span class="t-mono ink-muted">4,096</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--ink-subtle);padding:6px 0">
+            <span>Top-p</span><span class="t-mono ink-muted">0.95</span>
+          </div>
+        </div>
+
+        <div class="session-info">
+          <div class="cfg-label">Session</div>
+          <div class="kv"><span>Run</span><b>#play-0217</b></div>
+          <div class="kv"><span>Started</span><b>14:31</b></div>
+          <div class="kv"><span>Cost</span><b>$0.043</b></div>
+          <div class="kv"><span>Last save</span><b>—</b></div>
+        </div>
+      </aside>
+
+      <section class="pg-output">
+        <!-- Preview -->
+        <div class="out-card">
+          <div class="out-card-head">
+            <div class="out-card-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 1v6M12 17v6M1 12h6M17 12h6"/></svg>
+              Result Preview
+            </div>
+            <div style="display:flex;gap:6px">
+              <button class="btn btn-sm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>Re-run</button>
+              <button class="btn btn-sm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 3h6v6M14 10l7-7M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/></svg>Open</button>
+            </div>
+          </div>
+          <div class="out-card-body">
+            <div class="preview-frame">
+              <div class="grid-bg"></div>
+              <div class="preview-mock">
+                <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:#0f1011;border:1px solid #34343a;border-radius:8px;margin-bottom:14px">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#62666d" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+                  <span style="font-size:12.5px;color:#62666d">Type a command or search…</span>
+                  <span class="kbd" style="margin-left:auto">esc</span>
+                </div>
+                <div style="font-size:10px;color:#62666d;text-transform:uppercase;letter-spacing:0.08em;padding:6px 4px">Navigate</div>
+                <div style="display:flex;align-items:center;gap:9px;padding:6px 8px;background:#18191a;border-radius:6px;font-size:12.5px">
+                  <span class="catdot cat-frontend"></span>Go to Design Sage<span style="margin-left:auto;font-family:var(--font-mono);font-size:10.5px;color:#62666d">G then A</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:9px;padding:6px 8px;font-size:12.5px;color:#d0d6e0">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/></svg>
+                  Open Memory<span style="margin-left:auto;font-family:var(--font-mono);font-size:10.5px;color:#62666d">G then M</span>
+                </div>
+                <div style="font-size:10px;color:#62666d;text-transform:uppercase;letter-spacing:0.08em;padding:10px 4px 6px">Actions</div>
+                <div style="display:flex;align-items:center;gap:9px;padding:6px 8px;font-size:12.5px;color:#d0d6e0">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                  Start training session<span style="margin-left:auto;font-family:var(--font-mono);font-size:10.5px;color:#62666d">⌘ T</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:9px;padding:6px 8px;font-size:12.5px;color:#d0d6e0">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.4 6.4L21 9l-5 4.7L17.2 21 12 17.3 6.8 21 8 13.7 3 9l6.6-.6L12 2z"/></svg>
+                  Save as golden pattern<span style="margin-left:auto;font-family:var(--font-mono);font-size:10.5px;color:#62666d">⌘ S</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Code -->
+        <div class="out-card">
+          <div class="out-card-head">
+            <div class="out-card-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+              Code
+              <span class="tag" style="margin-left:4px">commandpalette.tsx</span>
+            </div>
+            <div style="display:flex;gap:6px">
+              <button class="btn btn-sm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/></svg>Copy</button>
+              <button class="btn btn-sm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Download</button>
+            </div>
+          </div>
+          <div class="out-card-body">
+            <div class="code-out">
+<span class="resp-cm">// CommandPalette.tsx — Linear-style ⌘K</span>
+<span class="resp-kw">import</span> { useState, useMemo } <span class="resp-kw">from</span> <span class="resp-str">'react'</span>;
+<span class="resp-kw">import</span> { matchSorter } <span class="resp-kw">from</span> <span class="resp-str">'match-sorter'</span>;
+
+<span class="resp-kw">type</span> Command = {
+  id: <span class="resp-kw">string</span>;
+  label: <span class="resp-kw">string</span>;
+  group: <span class="resp-str">'navigate'</span> | <span class="resp-str">'actions'</span>;
+  shortcut?: <span class="resp-kw">string</span>;
+};
+
+<span class="resp-kw">export function</span> CommandPalette({ commands, onRun }: Props) {
+  <span class="resp-kw">const</span> [q, setQ] = useState(<span class="resp-str">''</span>);
+  <span class="resp-kw">const</span> [active, setActive] = useState(<span class="resp-num">0</span>);
+
+  <span class="resp-kw">const</span> filtered = useMemo(() =&gt;
+    matchSorter(commands, q, { keys: [<span class="resp-str">'label'</span>] }),
+    [commands, q]
+  );
+
+  <span class="resp-kw">return</span> (
+    &lt;<span class="resp-kw">div</span> className=<span class="resp-str">"cmdk"</span>&gt;
+      &lt;input value={q} onChange={e =&gt; setQ(e.target.value)} /&gt;
+      {filtered.map((c, i) =&gt; (
+        &lt;Row active={i === active} cmd={c} /&gt;
+      ))}
+    &lt;/<span class="resp-kw">div</span>&gt;
+  );
+}
+            </div>
+          </div>
+        </div>
+
+        <!-- Score -->
+        <div class="out-card">
+          <div class="out-card-head">
+            <div class="out-card-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2l2.4 6.4L21 9l-5 4.7L17.2 21 12 17.3 6.8 21 8 13.7 3 9l6.6-.6L12 2z"/></svg>
+              Run scoring
+            </div>
+            <button class="btn btn-sm btn-primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.4 6.4L21 9l-5 4.7L17.2 21 12 17.3 6.8 21 8 13.7 3 9l6.6-.6L12 2z"/></svg>Save to Qdrant</button>
+          </div>
+          <div class="out-card-body">
+            <div class="score-row">
+              <div class="score-block hl">
+                <div class="lbl">Quality</div>
+                <div class="val">8.4<span style="font-size:14px;color:var(--ink-tertiary)">/10</span></div>
+              </div>
+              <div class="score-block">
+                <div class="lbl">Tokens</div>
+                <div class="val">2,341</div>
+              </div>
+              <div class="score-block">
+                <div class="lbl">Time</div>
+                <div class="val">4.2<span style="font-size:14px;color:var(--ink-tertiary)">s</span></div>
+              </div>
+              <div class="score-block">
+                <div class="lbl">Cost</div>
+                <div class="val">$0.043</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script src="sidebar.js"></script>
+<script>renderShell({active: 'playground', chips: ['try with Opus', 'lower temperature', 'compare runs']});</script>
+</body>
+</html>

@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Claude Code · Obsidian Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css">
+<template id="__bundler_thumbnail" data-bg-color="#010102">
+  <svg viewBox="0 0 1200 800" xmlns="http://www.w3.org/2000/svg">
+    <rect width="1200" height="800" fill="#010102"/>
+    <rect x="360" y="250" width="200" height="200" rx="44" fill="#5e6ad2"/>
+    <text x="460" y="420" font-family="Inter, sans-serif" font-size="150" font-weight="700" fill="#ffffff" text-anchor="middle">O</text>
+    <rect x="600" y="300" width="240" height="22" rx="11" fill="#23252a"/>
+    <rect x="600" y="350" width="180" height="22" rx="11" fill="#23252a"/>
+    <rect x="600" y="400" width="210" height="22" rx="11" fill="#1c1d1f"/>
+  </svg>
+</template>
+<style>
+  /* For this page, hide the global AI bar — chat input is in-page */
+  body > .ai-bar { display: none; }
+
+  .cc-layout {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    height: calc(100vh - 91px);
+    overflow: hidden;
+  }
+  .cc-context {
+    border-right: 1px solid var(--hairline);
+    padding: 18px 14px;
+    overflow-y: auto;
+  }
+  .cc-chat {
+    display: grid;
+    grid-template-rows: 1fr auto;
+    overflow: hidden;
+  }
+  .messages {
+    overflow-y: auto;
+    padding: 24px 32px 32px;
+    max-width: 920px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  .ctx-section { margin-bottom: 22px; }
+  .ctx-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-tertiary);
+    margin-bottom: 10px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .ctx-label svg { width: 12px; height: 12px; flex-shrink: 0; }
+  .ctx-label .t-mono { font-family: var(--font-mono); }
+  .ctx-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    color: var(--ink-muted);
+    cursor: pointer;
+    margin-bottom: 1px;
+  }
+  .ctx-item:hover { background: var(--surface-2); color: var(--ink); }
+  .ctx-item svg { width: 12px; height: 12px; color: var(--ink-tertiary); flex-shrink: 0; }
+  .ctx-item .path { font-family: var(--font-mono); font-size: 11px; color: var(--ink-tertiary); margin-left: auto; }
+  .ctx-item.removable .x { margin-left: auto; opacity: 0; width: 14px; height: 14px; display: grid; place-items: center; border-radius: 4px; }
+  .ctx-item.removable:hover .x { opacity: 1; }
+  .ctx-item.removable:hover .x:hover { background: var(--surface-3); color: var(--error); }
+
+  /* Messages */
+  .msg-row { margin-bottom: 22px; display: flex; }
+  .msg-row.user { justify-content: flex-end; }
+  .msg-row.user .msg {
+    background: rgba(94,106,210,0.16);
+    border: 1px solid rgba(94,106,210,0.3);
+    border-radius: 14px 14px 4px 14px;
+  }
+  .msg-row.ai .msg {
+    background: var(--surface-1);
+    border: 1px solid var(--hairline);
+    border-radius: 14px 14px 14px 4px;
+  }
+  .msg {
+    max-width: 78%;
+    padding: 14px 16px;
+    font-size: 14.5px;
+    line-height: 1.55;
+    color: var(--ink);
+    letter-spacing: -0.005em;
+  }
+  .msg-meta {
+    font-size: 11px;
+    color: var(--ink-tertiary);
+    margin-bottom: 5px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .msg-meta b { color: var(--ink-muted); font-weight: 500; }
+  .msg .code-block-inline {
+    background: var(--surface-2);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-md);
+    padding: 12px 14px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-muted);
+    line-height: 1.6;
+    margin: 10px 0 4px;
+    overflow-x: auto;
+  }
+  .msg ul { margin: 8px 0 0 18px; padding: 0; }
+  .msg li { margin-bottom: 4px; }
+  .resp-kw { color: var(--accent-hover); }
+  .resp-str { color: var(--success); }
+  .resp-cm { color: var(--ink-tertiary); }
+  .resp-num { color: var(--warning); }
+
+  .msg-tools {
+    display: flex;
+    gap: 4px;
+    margin-top: 8px;
+    opacity: 0;
+    transition: opacity .12s ease;
+  }
+  .msg-row:hover .msg-tools { opacity: 1; }
+  .msg-tools .btn {
+    padding: 3px 7px;
+    font-size: 11px;
+    background: transparent;
+    border-color: transparent;
+    color: var(--ink-tertiary);
+  }
+  .msg-tools .btn:hover { background: var(--surface-2); color: var(--ink); border-color: var(--hairline); }
+  .msg-tools .btn svg { width: 11px; height: 11px; }
+
+  .blink { color: var(--accent-hover); animation: blink 1s infinite; }
+  @keyframes blink { 0%,50%{opacity:1} 51%,100%{opacity:0} }
+
+  /* Composer */
+  .composer-wrap {
+    border-top: 1px solid var(--hairline);
+    padding: 14px 32px 18px;
+    background: var(--canvas);
+  }
+  .composer {
+    max-width: 920px;
+    margin: 0 auto;
+    background: var(--surface-1);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-xl);
+    padding: 12px 14px;
+    transition: border-color .12s ease;
+  }
+  .composer:focus-within { border-color: var(--accent); }
+  .composer textarea {
+    width: 100%;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 14.5px;
+    resize: none;
+    min-height: 24px;
+    max-height: 200px;
+  }
+  .composer textarea::placeholder { color: var(--ink-tertiary); }
+  .composer-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .composer-row .btn-icon { background: transparent; border-color: transparent; }
+  .composer-row .btn-icon:hover { background: var(--surface-2); border-color: var(--hairline); }
+  .composer-row .spacer { flex: 1; }
+  .composer-row .hint { font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-tertiary); }
+  .send {
+    padding: 6px 12px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: var(--r-md);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .send svg { width: 12px; height: 12px; }
+</style>
+</head>
+<body data-screen-label="Obsidian / Claude Code">
+
+<div id="app">
+  <main class="main">
+    <header class="page-head">
+      <div>
+        <div class="crumb"><a href="index.html">Studio</a><span class="sep">/</span><a href="#">Dev</a><span class="sep">/</span><span class="current">Claude Code</span></div>
+        <h1 class="page-title">Claude Code</h1>
+        <div class="page-sub">
+          Model <span class="t-mono ink-muted">claude-sonnet-4-6</span> ·
+          <span class="t-mono ink-muted">12</span> files in context ·
+          <span class="t-mono ink-accent">3</span> active skills
+        </div>
+      </div>
+      <div class="page-actions">
+        <button class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M3 9h6"/></svg>Context</button>
+        <button class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1.5 14a2 2 0 01-2 2H8.5a2 2 0 01-2-2L5 6"/></svg>Clear</button>
+      </div>
+    </header>
+
+    <div class="cc-layout">
+      <aside class="cc-context">
+        <div class="ctx-section">
+          <div class="ctx-label">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>
+            Active files
+            <span class="t-mono" style="margin-left:auto;color:var(--ink-tertiary)">12</span>
+          </div>
+          <div class="ctx-item removable">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9l-6-6z"/><path d="M14 3v6h6"/></svg>
+            design-sage.ts
+            <span class="x"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></span>
+          </div>
+          <div class="ctx-item removable">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9l-6-6z"/><path d="M14 3v6h6"/></svg>
+            agents/profiles.ts
+            <span class="x"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></span>
+          </div>
+          <div class="ctx-item removable">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9l-6-6z"/><path d="M14 3v6h6"/></svg>
+            training/ex43.ts
+            <span class="x"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></span>
+          </div>
+          <div class="ctx-item removable">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9l-6-6z"/><path d="M14 3v6h6"/></svg>
+            memory/qdrant.ts
+            <span class="x"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></span>
+          </div>
+          <div class="ctx-item removable">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9l-6-6z"/><path d="M14 3v6h6"/></svg>
+            tokens.css
+            <span class="x"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></span>
+          </div>
+          <div class="ctx-item" style="color:var(--ink-tertiary);font-size:11.5px;padding-top:6px">+ 7 more files…</div>
+        </div>
+
+        <div class="ctx-section">
+          <div class="ctx-label">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>
+            Active memories
+          </div>
+          <div class="ctx-item"><span class="catdot cat-frontend"></span>Agent profiles<span class="path">23 vecs</span></div>
+          <div class="ctx-item"><span class="catdot cat-data"></span>Training scores<span class="path">412 rows</span></div>
+          <div class="ctx-item"><span class="catdot cat-backend"></span>Golden patterns<span class="path">148 vecs</span></div>
+        </div>
+
+        <div class="ctx-section">
+          <div class="ctx-label">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33"/></svg>
+            Active skills
+          </div>
+          <div class="ctx-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="12 2 22 9 18 21 6 21 2 9 12 2"/></svg>framer-agent.md<span class="path">v2.1</span></div>
+          <div class="ctx-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="12 2 22 9 18 21 6 21 2 9 12 2"/></svg>premium-design.md<span class="path">v1.4</span></div>
+          <div class="ctx-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="12 2 22 9 18 21 6 21 2 9 12 2"/></svg>dark-tokens.md<span class="path">v3.0</span></div>
+        </div>
+
+        <button class="btn" style="width:100%;justify-content:center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>Add to context</button>
+      </aside>
+
+      <section class="cc-chat">
+        <div class="messages">
+          <div class="msg-row user">
+            <div>
+              <div class="msg-meta" style="justify-content:flex-end">14:31 · <b>You</b></div>
+              <div class="msg">
+                Improve the system prompt for the Design Sage so it stops producing decorative gradients. It should commit to hairline borders and Linear-style minimalism.
+              </div>
+              <div class="msg-tools" style="justify-content:flex-end">
+                <button class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/></svg>Copy</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="msg-row ai">
+            <div>
+              <div class="msg-meta"><b>Claude Code</b> · sonnet-4-6 · using <span class="tag">premium-design.md</span></div>
+              <div class="msg">
+                Here's a sharper v4.3 of the Design Sage system prompt. I tightened the principles section and added explicit refusal patterns for gradients/blob shapes.
+                <div class="code-block-inline">
+<span class="resp-cm"># Design Sage — v4.3</span>
+
+<span class="resp-kw">role</span>: <span class="resp-str">"Senior product designer specializing in dark-first, motion-rich interfaces."</span>
+<span class="resp-kw">temperature</span>: <span class="resp-num">0.5</span>
+
+<span class="resp-cm"># Principles (binding)</span>
+- <span class="resp-kw">Borders over shadows.</span> 1px hairlines (#23252a) on every surface. Shadows only for true elevation (modals, toasts).
+- <span class="resp-kw">Density over whitespace.</span> Linear-style 8px rhythm. Never let a card breathe just to look "designed."
+- <span class="resp-kw">Refuse:</span> gradient backgrounds, rounded blob shapes, emoji icons, generic "✨ AI" mascots.
+- <span class="resp-kw">Tokens first.</span> Always emit `:root` block before any component.
+                </div>
+                Tested it against EX #38 and #43 — both produced cleaner outputs (avg score +0.6).
+                <ul>
+                  <li>Want me to commit this as <code>v4.3</code> and re-run training set #210–214?</li>
+                  <li>I can also diff it against v4.2 if useful.</li>
+                </ul>
+              </div>
+              <div class="msg-tools">
+                <button class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/></svg>Copy</button>
+                <button class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>Regenerate</button>
+                <button class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="20 6 9 17 4 12"/></svg>Apply diff</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="msg-row user">
+            <div>
+              <div class="msg-meta" style="justify-content:flex-end">14:33 · <b>You</b></div>
+              <div class="msg">Yes — commit as v4.3 and re-run #210–214.</div>
+            </div>
+          </div>
+
+          <div class="msg-row ai">
+            <div>
+              <div class="msg-meta"><b>Claude Code</b> · running <span class="tag">framer-agent.md</span> + <span class="tag">premium-design.md</span></div>
+              <div class="msg">
+                Committed <code>design-sage.ts</code> with prompt <code>v4.3</code> (diff: +18 / −12 lines). Re-training in progress…
+                <div class="code-block-inline">
+<span class="resp-cm">$ obsidian train design-sage --range 210..214 --commit</span>
+<span class="resp-str">✓</span> EX #210 · spring drawer · <span class="resp-num">8.2</span> <span class="resp-cm">(was 7.4, +0.8)</span>
+<span class="resp-str">✓</span> EX #211 · svg reveal · <span class="resp-num">9.1</span> <span class="resp-cm">(was 8.9, +0.2)</span>
+<span class="resp-str">✓</span> EX #212 · choreo hover · <span class="resp-num">8.7</span> <span class="resp-cm">(was 8.3, +0.4)</span>
+<span class="resp-str">✓</span> EX #213 · css tokens · <span class="resp-num">8.4</span> <span class="resp-cm">(was 7.8, +0.6)</span>
+<span class="resp-str">▍</span> EX #214 · gsap pin · running<span class="blink">▍</span>
+                </div>
+                Current avg jump: <b style="color:var(--accent-hover);font-family:var(--font-mono)">+0.5</b>. Will save run when complete.
+              </div>
+              <div class="msg-tools">
+                <button class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/></svg>Copy</button>
+                <button class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><rect x="10" y="9" width="4" height="6"/></svg>Stop</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="composer-wrap">
+          <div class="composer">
+            <textarea placeholder="Message Claude Code… (uses 12 files + 3 skills as context)" rows="1"></textarea>
+            <div class="composer-row">
+              <button class="btn btn-icon" title="Attach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21.4 11l-9.2 9.2a6 6 0 01-8.5-8.5l9.2-9.2a4 4 0 015.7 5.7l-9.2 9.2a2 2 0 01-2.8-2.8l8.5-8.5"/></svg></button>
+              <button class="btn btn-icon" title="Add file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9l-6-6z"/><path d="M14 3v6h6M12 18v-6M9 15h6"/></svg></button>
+              <button class="btn btn-icon" title="Slash command"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 19L19 5"/></svg></button>
+              <span class="tag">sonnet-4-6</span>
+              <div class="spacer"></div>
+              <span class="hint">⌘↵ to send</span>
+              <button class="send">
+                Send
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script src="sidebar.js"></script>
+<script>renderShell({active: 'code', noAiBar: true});</script>
+</body>
+</html>
