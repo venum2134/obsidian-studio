@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Memory · Qdrant · Obsidian Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--canvas:#010102;--surface-1:#0f1011;--surface-2:#141516;--surface-3:#18191a;--hairline:#23252a;--hairline-strong:#34343a;--accent:#5e6ad2;--accent-hover:#828fff;--accent-soft:rgba(94,106,210,.12);--accent-glow:rgba(94,106,210,.35);--ink:#f7f8f8;--ink-muted:#d0d6e0;--ink-subtle:#8a8f98;--ink-tertiary:#62666d;--success:#27a644;--warning:#e5a00d;--error:#e5484d;--info:#5e6ad2;--cat-frontend:#a78bfa;--cat-backend:#5e6ad2;--cat-content:#27a644;--cat-devops:#e5a00d;--cat-data:#06b6d4;--cat-llm:#ec4899;--r-xs:4px;--r-sm:6px;--r-md:8px;--r-lg:12px;--r-xl:16px;--r-pill:9999px;--font-sans:'Inter',-apple-system,BlinkMacSystemFont,system-ui,sans-serif;--font-mono:'JetBrains Mono',ui-monospace,'SF Mono',monospace}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--canvas);color:var(--ink);font-family:var(--font-sans);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased;letter-spacing:-.005em;height:100%}
+.app{display:grid;grid-template-columns:240px 1fr;height:100vh}
+.sidebar{width:240px;border-right:1px solid var(--hairline);padding:14px 10px;display:flex;flex-direction:column;background:var(--canvas);position:sticky;top:0;height:100vh;overflow-y:auto;flex-shrink:0}
+.sb-brand{display:flex;align-items:center;gap:9px;padding:4px 8px 14px}
+.sb-logo{width:24px;height:24px;border-radius:6px;flex-shrink:0;background:linear-gradient(135deg,#5e6ad2,#828fff);display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px;letter-spacing:-.04em;box-shadow:0 0 0 1px rgba(255,255,255,.06),0 4px 12px var(--accent-glow)}
+.sb-name{font-size:13.5px;font-weight:600;letter-spacing:-.01em}
+.sb-badge{font-size:9.5px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-subtle);background:var(--surface-2);border:1px solid var(--hairline);padding:1px 5px;border-radius:4px;margin-left:auto;white-space:nowrap}
+.sb-search{display:flex;align-items:center;gap:8px;padding:6px 8px;margin-bottom:12px;background:var(--surface-1);border:1px solid var(--hairline);border-radius:var(--r-md);color:var(--ink-tertiary);font-size:12.5px;cursor:pointer;user-select:none}
+.sb-search svg{width:13px;height:13px;flex-shrink:0}
+.sb-kbd{margin-left:auto;font-family:var(--font-mono);font-size:10.5px}
+.sb-group{margin-bottom:4px}
+.sb-group-label{font-size:10.5px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-tertiary);padding:10px 10px 4px}
+.sb-item{display:flex;align-items:center;gap:9px;padding:5px 10px;border-radius:6px;color:var(--ink-subtle);font-size:13px;text-decoration:none;position:relative;cursor:pointer;transition:background .1s,color .1s}
+.sb-item:hover{background:var(--surface-2);color:var(--ink)}
+.sb-item svg{width:14px;height:14px;flex-shrink:0;opacity:.9}
+.sb-item.active{background:var(--surface-3);color:var(--ink);font-weight:500}
+.sb-item.active::before{content:'';position:absolute;left:-10px;top:6px;bottom:6px;width:2px;background:var(--accent);border-radius:2px}
+.sb-item .count{margin-left:auto;font-family:var(--font-mono);font-size:11px;color:var(--ink-tertiary)}
+.sb-item .dot{margin-left:auto;width:6px;height:6px;border-radius:50%;background:var(--error)}
+.sb-spacer{flex:1}
+.sb-foot{display:flex;align-items:center;gap:9px;padding:8px;border-top:1px solid var(--hairline);margin-top:8px;cursor:pointer;border-radius:6px;transition:background .1s}
+.sb-foot:hover{background:var(--surface-2)}
+.sb-ava{width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#ec4899,#5e6ad2);flex-shrink:0}
+.sb-foot-name{font-size:12.5px;font-weight:500}
+.sb-foot-role{font-size:11px;color:var(--ink-tertiary)}
+.main{display:flex;flex-direction:column;min-width:0;height:100vh;overflow:hidden}
+.page-head{padding:22px 32px 18px;border-bottom:1px solid var(--hairline);display:flex;align-items:flex-end;justify-content:space-between;gap:16px;background:var(--canvas);flex-shrink:0;z-index:5}
+.crumb{font-size:12px;color:var(--ink-tertiary);display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.crumb a{color:var(--ink-tertiary);text-decoration:none}
+.crumb a:hover{color:var(--ink-muted)}
+.crumb .sep{opacity:.5}
+.crumb .current{color:var(--ink)}
+.page-title{font-size:28px;font-weight:600;letter-spacing:-.6px;line-height:1.1;margin:0}
+.page-sub{font-size:13px;color:var(--ink-subtle);margin-top:4px}
+.page-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:var(--r-md);font-family:var(--font-sans);font-size:13px;font-weight:500;letter-spacing:-.01em;cursor:pointer;border:1px solid var(--hairline);background:var(--surface-1);color:var(--ink);transition:background .12s,border-color .12s;text-decoration:none;white-space:nowrap}
+.btn:hover{background:var(--surface-2);border-color:var(--hairline-strong)}
+.btn svg{width:13px;height:13px;flex-shrink:0}
+.btn-primary{background:var(--accent);color:#fff;border-color:var(--accent);box-shadow:0 0 0 1px rgba(255,255,255,.06) inset}
+.btn-primary:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
+.btn-icon{width:30px;height:30px;padding:0;justify-content:center}
+.btn-sm{padding:4px 9px;font-size:12px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:var(--r-pill);font-size:12px;font-weight:500;background:transparent;border:1px solid var(--hairline);color:var(--ink-subtle);cursor:pointer}
+.pill:hover{background:var(--surface-1);color:var(--ink)}
+.pill.active{background:var(--surface-2);color:var(--ink);border-color:var(--hairline-strong)}
+.catdot{width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0}
+.cat-frontend{background:var(--cat-frontend)}.cat-backend{background:var(--cat-backend)}.cat-content{background:var(--cat-content)}.cat-devops{background:var(--cat-devops)}.cat-data{background:var(--cat-data)}.cat-llm{background:var(--cat-llm)}
+.tag{display:inline-flex;align-items:center;padding:1px 6px;border-radius:var(--r-xs);font-size:10.5px;background:var(--surface-2);border:1px solid var(--hairline);color:var(--ink-muted);font-family:var(--font-mono)}
+.kbd{font-family:var(--font-mono);font-size:10.5px;color:var(--ink-tertiary);background:var(--surface-2);border:1px solid var(--hairline);padding:1px 5px;border-radius:4px}
+.t-mono{font-family:var(--font-mono)}.ink-muted{color:var(--ink-muted)}.ink-subtle{color:var(--ink-subtle)}.ink-accent{color:var(--accent-hover)}.ink-tertiary{color:var(--ink-tertiary)}
+.t-eyebrow{font-size:11px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-subtle)}
+.ai-bar{position:fixed;left:260px;right:20px;bottom:16px;background:rgba(15,16,17,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--hairline);border-radius:var(--r-xl);box-shadow:0 12px 32px -8px rgba(0,0,0,.6);padding:10px 12px;display:flex;align-items:center;gap:10px;z-index:50}
+.ai-bar .spark{color:var(--accent-hover);font-size:14px}
+.ai-bar input{flex:1;background:transparent;border:none;outline:none;color:var(--ink);font-family:var(--font-sans);font-size:13.5px}
+.ai-bar input::placeholder{color:var(--ink-tertiary)}
+.ai-bar .chips{display:flex;gap:6px}
+.ai-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:var(--r-pill);font-size:11.5px;background:var(--surface-2);border:1px solid var(--hairline);color:var(--ink-muted);cursor:pointer}
+.ai-chip:hover{background:var(--surface-3);color:var(--ink)}
+.ai-send{width:28px;height:28px;border-radius:var(--r-md);background:var(--accent);color:white;display:grid;place-items:center;cursor:pointer;border:none}
+.ai-send svg{width:13px;height:13px}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--hairline);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--hairline-strong)}
+
+/* Page-specific */
+.mem-layout{display:grid;grid-template-columns:220px 1fr 320px;gap:0;flex:1;min-height:0;overflow:hidden}
+.filter-aside{border-right:1px solid var(--hairline);padding:18px 14px;overflow-y:auto}
+.vector-main{padding:20px 24px 120px;overflow-y:auto}
+.detail-aside{border-left:1px solid var(--hairline);padding:20px;overflow-y:auto}
+.filter-label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-tertiary);font-weight:500;margin:16px 6px 8px}
+.filter-label:first-of-type{margin-top:0}
+.coll-item{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:6px;font-size:12.5px;color:var(--ink-subtle);cursor:pointer;margin-bottom:1px;position:relative}
+.coll-item:hover{background:var(--surface-1);color:var(--ink)}
+.coll-item.active{background:var(--surface-2);color:var(--ink)}
+.coll-item.active::before{content:'';position:absolute;left:-14px;top:6px;bottom:6px;width:2px;background:var(--accent);border-radius:2px}
+.coll-item .nm{flex:1}
+.coll-item .ct{font-family:var(--font-mono);font-size:10.5px;color:var(--ink-tertiary)}
+.coll-item.active .ct{color:var(--accent-hover)}
+.mem-toolbar{display:flex;align-items:center;gap:8px;margin-bottom:18px}
+.mem-search{flex:1;display:flex;align-items:center;gap:9px;padding:7px 12px;background:var(--surface-1);border:1px solid var(--hairline);border-radius:var(--r-md)}
+.mem-search input{flex:1;background:transparent;border:none;outline:none;color:var(--ink);font-family:var(--font-sans);font-size:13px}
+.mem-search input::placeholder{color:var(--ink-tertiary)}
+.mem-search svg{width:13px;height:13px;color:var(--ink-subtle)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.vec-card{background:var(--surface-1);border:1px solid var(--hairline);border-radius:var(--r-lg);padding:14px;cursor:pointer;transition:background .12s ease,border-color .12s ease;position:relative}
+.vec-card:hover{background:var(--surface-2);border-color:var(--hairline-strong)}
+.vec-card.selected{background:var(--surface-2);border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),0 0 22px rgba(94,106,210,.15)}
+.vec-head{display:flex;align-items:center;gap:6px;margin-bottom:10px}
+.vec-head .nm{font-size:12px;color:var(--ink-muted);flex:1}
+.vec-head .sc{font-family:var(--font-mono);font-size:11.5px;color:var(--accent-hover);font-weight:500}
+.vec-star{color:var(--warning);font-size:11px}
+.vec-preview{font-size:12.5px;color:var(--ink-muted);line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:12px;min-height:38px}
+.vec-foot{display:flex;gap:4px;flex-wrap:wrap}
+.vec-id{font-family:var(--font-mono);font-size:10px;color:var(--ink-tertiary);margin-top:10px}
+.detail-head{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.detail-id{font-family:var(--font-mono);font-size:11px;color:var(--accent-hover);background:var(--accent-soft);padding:2px 7px;border-radius:4px}
+.detail-title{font-size:16px;font-weight:600;letter-spacing:-.3px;line-height:1.3;margin:4px 0 14px}
+.kv-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;font-size:12px;border-top:1px solid var(--hairline)}
+.kv-row:first-of-type{border-top:none;padding-top:0}
+.kv-row .k{color:var(--ink-subtle)}
+.kv-row .v{color:var(--ink);font-family:var(--font-mono);font-size:11.5px}
+.response-snippet{background:var(--surface-2);border:1px solid var(--hairline);border-radius:var(--r-md);padding:12px 14px;margin-top:14px;font-family:var(--font-mono);font-size:11.5px;color:var(--ink-muted);line-height:1.6;max-height:280px;overflow-y:auto}
+.resp-kw{color:var(--accent-hover)}
+.resp-str{color:var(--success)}
+.resp-cm{color:var(--ink-tertiary)}
+.similar-row{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:12px;border-top:1px solid var(--hairline);cursor:pointer}
+.similar-row:hover{color:var(--ink)}
+.similar-row .nm{flex:1;color:var(--ink-muted)}
+.similar-row .sim{font-family:var(--font-mono);font-size:11px;color:var(--ink-tertiary)}
+</style>
+</head>
+<body>
+<div id="app">
+  <main class="main">
+    <header class="page-head">
+      <div>
+        <div class="crumb"><a href="index.html">Studio</a><span class="sep">/</span><span class="current">Memory · Qdrant</span></div>
+        <h1 class="page-title">Memory</h1>
+        <div class="page-sub">
+          <span class="t-mono ink-muted">148</span> vectors ·
+          <span class="t-mono ink-muted">12</span> collections ·
+          <span class="t-mono ink-muted">1,536</span>-dim · cluster
+          <span style="color:var(--success)">●</span> healthy
+        </div>
+      </div>
+      <div class="page-actions">
+        <button class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Export</button>
+        <button class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg>Ingest</button>
+        <a class="btn btn-primary" href="knowledge-graph.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg>
+          View as Graph
+        </a>
+      </div>
+    </header>
+
+    <div class="mem-layout">
+      <aside class="filter-aside">
+        <div class="filter-label">Collections</div>
+        <div class="coll-item active"><span class="nm">All vectors</span><span class="ct">148</span></div>
+        <div class="coll-item"><span class="catdot cat-frontend"></span><span class="nm">Design Sage</span><span class="ct">22</span></div>
+        <div class="coll-item"><span class="catdot cat-frontend"></span><span class="nm">Motion Cartwheel</span><span class="ct">11</span></div>
+        <div class="coll-item"><span class="catdot cat-backend"></span><span class="nm">Refactor Titan</span><span class="ct">26</span></div>
+        <div class="coll-item"><span class="catdot cat-data"></span><span class="nm">Query Oracle</span><span class="ct">19</span></div>
+        <div class="coll-item"><span class="catdot cat-llm"></span><span class="nm">Prompt Botanist</span><span class="ct">17</span></div>
+        <div class="coll-item"><span class="catdot cat-devops"></span><span class="nm">Code Cartographer</span><span class="ct">14</span></div>
+        <div class="coll-item"><span class="catdot cat-content"></span><span class="nm">Test Gardener</span><span class="ct">12</span></div>
+        <div class="coll-item"><span class="catdot cat-backend"></span><span class="nm">Vector Whisperer</span><span class="ct">9</span></div>
+        <div class="coll-item"><span class="catdot cat-llm"></span><span class="nm">Naming Nomad</span><span class="ct">7</span></div>
+
+        <div class="filter-label">Score filter</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <span class="pill active">≥ 7</span>
+          <span class="pill">≥ 8</span>
+          <span class="pill">≥ 9</span>
+          <span class="pill">All</span>
+        </div>
+
+        <div class="filter-label">Type</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <span class="pill active">Golden ★</span>
+          <span class="pill">All</span>
+        </div>
+
+        <div class="filter-label">Tags</div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap">
+          <span class="tag">motion</span>
+          <span class="tag">gsap</span>
+          <span class="tag">tokens</span>
+          <span class="tag">sql</span>
+          <span class="tag">refactor</span>
+          <span class="tag">eval</span>
+          <span class="tag">i18n</span>
+          <span class="tag">infra</span>
+        </div>
+      </aside>
+
+      <section class="vector-main">
+        <div class="mem-toolbar">
+          <div class="mem-search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+            <input type="text" placeholder='Semantic search · "dark dashboard motion choreography"' />
+            <span class="kbd">⌘K</span>
+          </div>
+          <button class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18M6 12h12M10 18h4"/></svg>Sort: Score</button>
+          <button class="btn btn-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></button>
+        </div>
+
+        <div class="grid">
+          <div class="vec-card selected">
+            <div class="vec-head"><span class="catdot cat-frontend"></span><span class="nm">Design Sage</span><span class="vec-star">★</span><span class="sc">9.1</span></div>
+            <div class="vec-preview">GSAP timeline pinning hero for 150% viewport, morphing SVG through 3 states with power3.inOut easing…</div>
+            <div class="vec-foot"><span class="tag">motion</span><span class="tag">gsap</span><span class="tag">scroll</span></div>
+            <div class="vec-id">vec_0x4f2a · EX #214</div>
+          </div>
+          <div class="vec-card">
+            <div class="vec-head"><span class="catdot cat-frontend"></span><span class="nm">Design Sage</span><span class="vec-star">★</span><span class="sc">8.9</span></div>
+            <div class="vec-preview">SVG stroke-dashoffset reveal pattern — single transform, no jank, respects prefers-reduced-motion…</div>
+            <div class="vec-foot"><span class="tag">svg</span><span class="tag">reveal</span><span class="tag">a11y</span></div>
+            <div class="vec-id">vec_0x4f1b · EX #211</div>
+          </div>
+          <div class="vec-card">
+            <div class="vec-head"><span class="catdot cat-backend"></span><span class="nm">Refactor Titan</span><span class="vec-star">★</span><span class="sc">9.3</span></div>
+            <div class="vec-preview">Async context manager refactor splitting connection pool from query dispatch; 38% fewer leaks in stress test…</div>
+            <div class="vec-foot"><span class="tag">python</span><span class="tag">async</span><span class="tag">refactor</span></div>
+            <div class="vec-id">vec_0x4e8c · EX #198</div>
+          </div>
+          <div class="vec-card">
+            <div class="vec-head"><span class="catdot cat-data"></span><span class="nm">Query Oracle</span><span class="vec-star">★</span><span class="sc">8.7</span></div>
+            <div class="vec-preview">Window-function CTE for retention cohorts; replaces 3 self-joins with one pass, p95 latency 41ms…</div>
+            <div class="vec-foot"><span class="tag">sql</span><span class="tag">cte</span><span class="tag">window</span></div>
+            <div class="vec-id">vec_0x4d2f · EX #156</div>
+          </div>
+          <div class="vec-card">
+            <div class="vec-head"><span class="catdot cat-llm"></span><span class="nm">Prompt Botanist</span><span class="vec-star">★</span><span class="sc">8.6</span></div>
+            <div class="vec-preview">XML-tagged scaffolding for eval prompts; uses &lt;rubric&gt; + &lt;negative&gt; sections to anchor scoring…</div>
+            <div class="vec-foot"><span class="tag">eval</span><span class="tag">prompt</span><span class="tag">xml</span></div>
+            <div class="vec-id">vec_0x4d0a · EX #142</div>
+          </div>
+          <div class="vec-card">
+            <div class="vec-head"><span class="catdot cat-frontend"></span><span class="nm">Motion Cartwheel</span><span class="sc">7.8</span></div>
+            <div class="vec-preview">Spring physics for drawer transitions — stiffness 220, damping 26, mass 1; feels native on iOS Safari…</div>
+            <div class="vec-foot"><span class="tag">spring</span><span class="tag">framer</span></div>
+            <div class="vec-id">vec_0x4c91 · EX #128</div>
+          </div>
+          <div class="vec-card">
+            <div class="vec-head"><span class="catdot cat-devops"></span><span class="nm">Code Cartographer</span><span class="vec-star">★</span><span class="sc">8.2</span></div>
+            <div class="vec-preview">Terraform module factoring out network ACLs into reusable lib; reduces blast radius for staging changes…</div>
+            <div class="vec-foot"><span class="tag">terraform</span><span class="tag">infra</span></div>
+            <div class="vec-id">vec_0x4bd1 · EX #117</div>
+          </div>
+          <div class="vec-card">
+            <div class="vec-head"><span class="catdot cat-content"></span><span class="nm">Test Gardener</span><span class="sc">7.3</span></div>
+            <div class="vec-preview">Playwright auth fixture using storageState; cuts E2E suite runtime 47% by skipping login per test…</div>
+            <div class="vec-foot"><span class="tag">playwright</span><span class="tag">e2e</span></div>
+            <div class="vec-id">vec_0x4ba2 · EX #102</div>
+          </div>
+          <div class="vec-card">
+            <div class="vec-head"><span class="catdot cat-backend"></span><span class="nm">Vector Whisperer</span><span class="sc">7.1</span></div>
+            <div class="vec-preview">Qdrant payload schema for golden patterns — agent_id, score, tags, ex_id; HNSW m=16 ef=128…</div>
+            <div class="vec-foot"><span class="tag">qdrant</span><span class="tag">schema</span></div>
+            <div class="vec-id">vec_0x4b30 · EX #91</div>
+          </div>
+          <div class="vec-card">
+            <div class="vec-head"><span class="catdot cat-frontend"></span><span class="nm">Design Sage</span><span class="sc">7.4</span></div>
+            <div class="vec-preview">Choreographed card hover sequence — y-offset, shadow expand, then text micro-fade; 220ms total budget…</div>
+            <div class="vec-foot"><span class="tag">hover</span><span class="tag">choreo</span></div>
+            <div class="vec-id">vec_0x4ab9 · EX #82</div>
+          </div>
+          <div class="vec-card">
+            <div class="vec-head"><span class="catdot cat-llm"></span><span class="nm">Naming Nomad</span><span class="sc">6.8</span></div>
+            <div class="vec-preview">FR↔EN tone matrix for status copy — playful in marketing, terse in error states, calm in confirmations…</div>
+            <div class="vec-foot"><span class="tag">i18n</span><span class="tag">tone</span></div>
+            <div class="vec-id">vec_0x4a44 · EX #74</div>
+          </div>
+          <div class="vec-card">
+            <div class="vec-head"><span class="catdot cat-data"></span><span class="nm">Query Oracle</span><span class="sc">7.6</span></div>
+            <div class="vec-preview">Materialized view refresh strategy keyed by event_time bucket; backfill safe, no downtime for readers…</div>
+            <div class="vec-foot"><span class="tag">sql</span><span class="tag">mv</span></div>
+            <div class="vec-id">vec_0x49d8 · EX #66</div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="detail-aside">
+        <div class="detail-head">
+          <span class="detail-id">vec_0x4f2a</span>
+          <span class="vec-star" style="color:var(--warning);font-size:13px">★ Golden</span>
+        </div>
+        <div class="detail-title">GSAP scroll-pin storyline with morphing SVG</div>
+
+        <div style="margin-bottom:18px">
+          <div class="kv-row"><span class="k">Agent</span><span class="v"><span class="catdot cat-frontend" style="display:inline-block;margin-right:6px;vertical-align:middle"></span>Design Sage</span></div>
+          <div class="kv-row"><span class="k">Score</span><span class="v" style="color:var(--accent-hover)">9.1 / 10</span></div>
+          <div class="kv-row"><span class="k">Exercise</span><span class="v">EX #214</span></div>
+          <div class="kv-row"><span class="k">Saved</span><span class="v">2 min ago</span></div>
+          <div class="kv-row"><span class="k">Model</span><span class="v">sonnet-4-6</span></div>
+          <div class="kv-row"><span class="k">Tokens</span><span class="v">1,842 → 2,103</span></div>
+          <div class="kv-row"><span class="k">Latency</span><span class="v">4.6s</span></div>
+          <div class="kv-row"><span class="k">Embedding</span><span class="v">text-3-large</span></div>
+        </div>
+
+        <div class="t-eyebrow" style="margin-bottom:8px">Tags</div>
+        <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:18px">
+          <span class="tag">motion</span><span class="tag">gsap</span><span class="tag">scroll-trigger</span><span class="tag">svg-morph</span><span class="tag">pinned-hero</span>
+        </div>
+
+        <div class="t-eyebrow" style="margin-bottom:8px">Response snippet</div>
+        <div class="response-snippet">
+<span class="resp-cm">// hero.js</span>
+<span class="resp-kw">const</span> tl = gsap.<span class="resp-kw">timeline</span>({
+  scrollTrigger: {
+    trigger: <span class="resp-str">".hero"</span>,
+    end: <span class="resp-str">"+=150%"</span>,
+    pin: true, scrub: 0.4,
+  }
+});
+tl.<span class="resp-kw">to</span>(<span class="resp-str">"#hero-svg"</span>, {
+  morphSVG: <span class="resp-str">"#wordmark"</span>,
+  ease: <span class="resp-str">"power3.inOut"</span>
+}, 0.3);
+        </div>
+        <button class="btn btn-sm" style="margin-top:10px;width:100%;justify-content:center">View full response →</button>
+
+        <div class="t-eyebrow" style="margin:22px 0 8px">Similar patterns</div>
+        <div class="similar-row"><span class="catdot cat-frontend"></span><span class="nm">Spring drawer transition</span><span class="sim">0.91</span></div>
+        <div class="similar-row"><span class="catdot cat-frontend"></span><span class="nm">SVG stroke reveal</span><span class="sim">0.84</span></div>
+        <div class="similar-row"><span class="catdot cat-frontend"></span><span class="nm">Choreo hover sequence</span><span class="sim">0.79</span></div>
+      </aside>
+    </div>
+  </main>
+</div>
+
+<script>
+(function(){
+  const ic={
+    dash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
+    agents:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.2"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>',
+    activity:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>',
+    training:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+    leader:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 21h8M12 17v4M5 3h14v8a7 7 0 01-14 0V3z"/><path d="M19 5h2v3a3 3 0 01-3 3M5 5H3v3a3 3 0 003 3"/></svg>',
+    sessions:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="5 3 19 12 5 21 5 3"/></svg>',
+    memory:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>',
+    graph:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="6" r="2.2"/><circle cx="18" cy="6" r="2.2"/><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="18" r="2.2"/><circle cx="12" cy="12" r="2.2"/><path d="M8 7l2.5 3.5M16 7l-2.5 3.5M8 17l2.5-3.5M16 17l-2.5-3.5"/></svg>',
+    errors:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>',
+    failed:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10.3 3.9L2.6 17a1 1 0 00.9 1.5h17a1 1 0 00.9-1.5L13.7 3.9a1 1 0 00-1.7 0z"/><path d="M12 9v4M12 17h.01"/></svg>',
+    anomalies:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h4l3-9 4 18 3-9h4"/></svg>',
+    playground:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>',
+    code:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l2 2-2 2M11 15h6"/></svg>',
+    logs:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9l-6-6z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>',
+    search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>',
+  };
+  const nav=[
+    {group:'Overview',items:[{id:'dash',label:'Dashboard',href:'index.html',icon:ic.dash},{id:'agents',label:'Agents',href:'agents.html',icon:ic.agents,count:'23'},{id:'activity',label:'Activity',href:'#',icon:ic.activity}]},
+    {group:'Training',items:[{id:'training',label:'Exercises',href:'training.html',icon:ic.training,count:'1150'},{id:'leader',label:'Leaderboard',href:'#',icon:ic.leader},{id:'sessions',label:'Sessions',href:'#',icon:ic.sessions,dot:true}]},
+    {group:'Memory',items:[{id:'memory',label:'Qdrant',href:'memory.html',icon:ic.memory,count:'148'},{id:'graph',label:'Knowledge Graph',href:'knowledge-graph.html',icon:ic.graph}]},
+    {group:'Risk',items:[{id:'errors',label:'Errors',href:'#',icon:ic.errors,count:'7'},{id:'failed',label:'Failed Runs',href:'#',icon:ic.failed,dot:true},{id:'anomalies',label:'Anomalies',href:'#',icon:ic.anomalies}]},
+    {group:'Dev',items:[{id:'playground',label:'Playground',href:'playground.html',icon:ic.playground},{id:'code',label:'Claude Code',href:'claude-code.html',icon:ic.code},{id:'logs',label:'Logs',href:'logs.html',icon:ic.logs}]},
+  ];
+  function renderShell(opts){
+    const active=(opts&&opts.active)||'';
+    const navHTML=nav.map(g=>{
+      const rows=g.items.map(it=>{
+        const trail=it.dot?'<span class="dot"></span>':it.count?`<span class="count">${it.count}</span>`:'';
+        return `<a class="sb-item${it.id===active?' active':''}" href="${it.href}">${it.icon}${it.label}${trail}</a>`;
+      }).join('');
+      return `<div class="sb-group"><div class="sb-group-label">${g.group}</div>${rows}</div>`;
+    }).join('');
+    const app=document.getElementById('app');
+    app.classList.add('app');
+    app.insertAdjacentHTML('afterbegin',`<aside class="sidebar"><div class="sb-brand"><div class="sb-logo">O</div><div class="sb-name">Obsidian Studio</div><span class="sb-badge">Private</span></div><div class="sb-search">${ic.search}<span>Search…</span><span class="sb-kbd">⌘F</span></div>${navHTML}<div class="sb-spacer"></div><div class="sb-foot"><div class="sb-ava"></div><div><div class="sb-foot-name">Léo Bernard</div><div class="sb-foot-role">Studio Owner</div></div></div></aside>`);
+    if(!opts||!opts.noAiBar){
+      const chips=((opts&&opts.chips)||['train Design Agent','run playground','check failed logs']).map(c=>`<span class="ai-chip">${c}</span>`).join('');
+      document.body.insertAdjacentHTML('beforeend',`<div class="ai-bar"><span class="spark">✦</span><input type="text" placeholder="What would you like to do next?"/><div class="chips">${chips}</div><button class="ai-send" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 5l7 7-7 7"/></svg></button></div>`);
+    }
+  }
+  window.renderShell=renderShell;
+})();
+renderShell({active:'memory',chips:['re-embed all','find duplicates','export collection']});
+</script>
+</body>
+</html>
